@@ -1,0 +1,179 @@
+<script setup lang="ts">
+import { Head, Link, router } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import ContactDetails from '@/components/ContactDetails.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
+import { update } from '@/routes/interests';
+import { index as itemsIndex, show } from '@/routes/items';
+import type { ReceivedInterest, SentInterest } from '@/types';
+
+defineProps<{
+    received: ReceivedInterest[];
+    sent: SentInterest[];
+}>();
+
+const responding = ref<number | null>(null);
+
+const respond = (id: number, status: 'aceite' | 'recusado') => {
+    router.patch(
+        update(id).url,
+        { status },
+        {
+            preserveScroll: true,
+            onStart: () => (responding.value = id),
+            onFinish: () => (responding.value = null),
+        },
+    );
+};
+</script>
+
+<template>
+    <Head title="Pedidos" />
+
+    <div class="mx-auto max-w-4xl px-4 pt-8 pb-20 sm:px-6 lg:pt-12">
+        <h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl">
+            Pedidos
+        </h1>
+        <p class="mt-1 text-ink/65">
+            Os contactos só ficam visíveis depois de um pedido ser aceite.
+        </p>
+
+        <section class="mt-10" aria-labelledby="received-heading">
+            <h2 id="received-heading" class="text-xl font-extrabold">
+                Recebidos nas minhas doações
+            </h2>
+
+            <ul v-if="received.length" class="stagger mt-4 space-y-3">
+                <li
+                    v-for="interest in received"
+                    :key="interest.id"
+                    class="rise rounded-2xl border border-ink/10 bg-white p-4 sm:p-5"
+                >
+                    <div class="flex flex-wrap items-start gap-4">
+                        <img
+                            v-if="interest.item.photo"
+                            :src="interest.item.photo"
+                            alt=""
+                            width="64"
+                            height="64"
+                            loading="lazy"
+                            class="size-16 shrink-0 rounded-xl object-cover"
+                        />
+                        <div class="min-w-0 flex-1">
+                            <p class="flex flex-wrap items-center gap-2">
+                                <strong class="font-bold">{{
+                                    interest.requester
+                                }}</strong>
+                                <span class="text-ink/65">quer</span>
+                                <Link
+                                    :href="show(interest.item.id)"
+                                    class="rounded font-bold text-brand-800 hover:underline"
+                                    >{{ interest.item.title }}</Link
+                                >
+                                <StatusBadge :status="interest.status" />
+                            </p>
+                            <p class="mt-0.5 text-sm text-ink/65">
+                                {{ interest.created }}
+                            </p>
+                            <p
+                                v-if="interest.message"
+                                class="mt-3 rounded-xl bg-paper p-3 text-sm whitespace-pre-line text-ink/80"
+                            >
+                                {{ interest.message }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div
+                        v-if="interest.status.value === 'pendente'"
+                        class="mt-4 flex flex-wrap gap-2"
+                    >
+                        <button
+                            type="button"
+                            class="btn btn-primary"
+                            :disabled="responding === interest.id"
+                            @click="respond(interest.id, 'aceite')"
+                        >
+                            Aceitar e partilhar contactos
+                        </button>
+                        <button
+                            type="button"
+                            class="btn btn-outline"
+                            :disabled="responding === interest.id"
+                            @click="respond(interest.id, 'recusado')"
+                        >
+                            Recusar
+                        </button>
+                    </div>
+
+                    <ContactDetails
+                        v-if="interest.contact"
+                        :contact="interest.contact"
+                        class="mt-4"
+                    />
+                </li>
+            </ul>
+            <p
+                v-else
+                class="mt-4 rounded-2xl border border-dashed border-ink/20 bg-white p-6 text-ink/70"
+            >
+                Ainda não recebeste pedidos.
+            </p>
+        </section>
+
+        <section class="mt-12" aria-labelledby="sent-heading">
+            <h2 id="sent-heading" class="text-xl font-extrabold">
+                Enviados por mim
+            </h2>
+
+            <ul v-if="sent.length" class="stagger mt-4 space-y-3">
+                <li
+                    v-for="interest in sent"
+                    :key="interest.id"
+                    class="rise rounded-2xl border border-ink/10 bg-white p-4 sm:p-5"
+                >
+                    <div class="flex flex-wrap items-start gap-4">
+                        <img
+                            v-if="interest.item.photo"
+                            :src="interest.item.photo"
+                            alt=""
+                            width="64"
+                            height="64"
+                            loading="lazy"
+                            class="size-16 shrink-0 rounded-xl object-cover"
+                        />
+                        <div class="min-w-0 flex-1">
+                            <p class="flex flex-wrap items-center gap-2">
+                                <Link
+                                    :href="show(interest.item.id)"
+                                    class="rounded font-bold text-brand-800 hover:underline"
+                                    >{{ interest.item.title }}</Link
+                                >
+                                <StatusBadge :status="interest.status" />
+                            </p>
+                            <p class="mt-0.5 text-sm text-ink/65">
+                                Doado por {{ interest.donor }} · pedido
+                                {{ interest.created }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <ContactDetails
+                        v-if="interest.contact"
+                        :contact="interest.contact"
+                        class="mt-4"
+                    />
+                </li>
+            </ul>
+            <div
+                v-else
+                class="mt-4 rounded-2xl border border-dashed border-ink/20 bg-white p-6 text-ink/70"
+            >
+                <p>Ainda não pediste nenhuma doação.</p>
+                <Link :href="itemsIndex()" class="btn btn-outline mt-4"
+                    >Ver doações disponíveis</Link
+                >
+            </div>
+        </section>
+    </div>
+</template>

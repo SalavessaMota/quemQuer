@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Category;
+use App\Enums\Condition;
+use App\Enums\District;
+use App\Enums\ItemStatus;
+use Database\Factories\ItemFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property string $title
+ * @property string $description
+ * @property Category $category
+ * @property Condition $condition
+ * @property District $district
+ * @property string|null $locality
+ * @property ItemStatus $status
+ * @property Carbon $created_at
+ * @property Carbon $updated_at
+ */
+#[Fillable(['title', 'description', 'category', 'condition', 'district', 'locality', 'status'])]
+class Item extends Model
+{
+    /** @use HasFactory<ItemFactory> */
+    use HasFactory;
+
+    public const MAX_PHOTOS = 5;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'category' => Category::class,
+            'condition' => Condition::class,
+            'district' => District::class,
+            'status' => ItemStatus::class,
+        ];
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return HasMany<ItemPhoto, $this>
+     */
+    public function photos(): HasMany
+    {
+        return $this->hasMany(ItemPhoto::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<Interest, $this>
+     */
+    public function interests(): HasMany
+    {
+        return $this->hasMany(Interest::class);
+    }
+
+    public function isOwnedBy(?User $user): bool
+    {
+        return $user !== null && $this->user_id === $user->id;
+    }
+
+    public function photoDirectory(): string
+    {
+        return "items/{$this->id}";
+    }
+
+    public function deleteWithPhotos(): void
+    {
+        Storage::disk('public')->deleteDirectory($this->photoDirectory());
+
+        $this->delete();
+    }
+
+    /**
+     * Items that still show up in public listings.
+     *
+     * @param  Builder<Item>  $query
+     */
+    public function scopeListed(Builder $query): void
+    {
+        $query->where('status', '!=', ItemStatus::Donated);
+    }
+
+    /**
+     * @param  Builder<Item>  $query
+     * @param  array{q?: string|null, categoria?: list<string>, estado?: list<string>, distrito?: string|null, reservados?: bool}  $filters
+     */
+    public function scopeFilter(Builder $query, array $filters): void
+    {
+        $term = trim((string) ($filters['q'] ?? ''));
+
+        $query
+            ->when($term !== '', function (Builder $query) use ($term): void {
+                // An explicit escape character behaves the same on SQLite and MySQL.
+                $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
+
+                $query->where(fn (Builder $query) => $query
+                    ->whereRaw("title like ? escape '!'", [$like])
+                    ->orWhereRaw("description like ? escape '!'", [$like]));
+            })
+            ->when($filters['categoria'] ?? [], fn (Builder $query, array $values) => $query->whereIn('category', $values))
+            ->when($filters['estado'] ?? [], fn (Builder $query, array $values) => $query->whereIn('condition', $values))
+            ->when($filters['distrito'] ?? null, fn (Builder $query, string $value) => $query->where('district', $value))
+            ->when(! ($filters['reservados'] ?? true), fn (Builder $query) => $query->where('status', ItemStatus::Available));
+    }
+}
