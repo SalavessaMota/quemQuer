@@ -71,6 +71,6 @@ Quem Quer? started as letsDonate, a CS50 final project written in Python with Fl
 
 ## Contact
 
-Nuno Salavessa Mota - [LinkedIn](https://www.linkedin.com/in/nunosalavessamota/) - nunosalavessa@hotmail.com
+Nuno Salavessa Mota - [LinkedIn](https://www.linkedin.com/in/nuno-salavessa-mota-160021254/) - nunosalavessa@hotmail.com
 
 Project link: [https://github.com/SalavessaMota/letsDonate](https://github.com/SalavessaMota/letsDonate)
