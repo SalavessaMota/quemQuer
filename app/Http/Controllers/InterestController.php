@@ -4,12 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Enums\InterestStatus;
 use App\Enums\ItemStatus;
+use App\Enums\RatingOutcome;
 use App\Enums\ReportReason;
 use App\Enums\ReviewStatus;
 use App\Http\Requests\Interests\StoreInterestRequest;
 use App\Http\Requests\Interests\UpdateInterestRequest;
 use App\Models\Interest;
 use App\Models\Item;
+use App\Models\Rating;
+use App\Models\User;
+use App\Notifications\InterestAcceptedMail;
+use App\Notifications\NewInterestMail;
+use App\Notifications\PlatformMail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -21,37 +27,52 @@ class InterestController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
+        $cutOff = $user->blockedIds();
+        $blockedByMe = $user->blockedUsers()->pluck('users.id')->all();
 
         // Requests from accounts suspended since are left out.
         $received = Interest::query()
             ->receivedBy($user)
             ->whereRelation('user', 'suspended_at', null)
-            ->with(['item.photos', 'user'])
+            ->with(['item.photos', 'user', 'ratings'])
             ->latest()
-            ->get()
+            ->get();
+
+        $reputations = User::reputations($received->pluck('user_id')->unique()->values()->all());
+
+        $received = $received
             ->map(fn (Interest $interest): array => [
                 // The donor can always open their own donation, whatever its state.
                 ...$this->summary($interest, linked: true),
                 'requester' => $interest->user->firstName(),
+                // How earlier handovers with this person went, to help the donor decide.
+                'reputation' => $reputations[$interest->user_id],
                 'party_id' => $interest->user_id,
-                // The requester's contact is only revealed once the donor accepts, and not over a removed donation.
-                'contact' => $interest->status === InterestStatus::Accepted && $interest->item->review_status !== ReviewStatus::Removed
+                'blocked' => in_array($interest->user_id, $blockedByMe, true),
+                // The requester's contact is only revealed once the donor accepts, and not over a removed donation or a block.
+                'contact' => $interest->status === InterestStatus::Accepted
+                    && $interest->item->review_status !== ReviewStatus::Removed
+                    && ! in_array($interest->user_id, $cutOff, true)
                     ? $interest->user->contact()
                     : null,
             ]);
 
         $sent = $user->interests()
-            ->with(['item.photos', 'item.user'])
+            ->with(['item.photos', 'item.user', 'ratings'])
             ->latest()
             ->get()
-            ->map(function (Interest $interest): array {
+            ->map(function (Interest $interest) use ($cutOff, $blockedByMe): array {
                 $shown = ! self::isMaskedFor($interest);
+                $donorId = $interest->item->user_id;
 
                 return [
-                    ...$this->summary($interest, $shown, linked: $interest->item->isPublic()),
+                    ...$this->summary($interest, $shown, linked: $interest->item->isPublic() && ! in_array($donorId, $cutOff, true)),
                     'donor' => $shown ? $interest->item->user->firstName() : null,
-                    'party_id' => $interest->item->user_id,
-                    'contact' => $shown && $interest->status === InterestStatus::Accepted ? $interest->item->user->contact() : null,
+                    'party_id' => $donorId,
+                    'blocked' => in_array($donorId, $blockedByMe, true),
+                    'contact' => $shown && $interest->status === InterestStatus::Accepted && ! in_array($donorId, $cutOff, true)
+                        ? $interest->item->user->contact()
+                        : null,
                 ];
             });
 
@@ -59,15 +80,20 @@ class InterestController extends Controller
             'received' => $received->all(),
             'sent' => $sent->all(),
             'reportReasons' => ReportReason::options(),
+            'ratingOutcomes' => RatingOutcome::options(),
         ]);
     }
 
     public function store(StoreInterestRequest $request, Item $item): RedirectResponse
     {
-        $item->interests()->firstOrCreate(
+        $interest = $item->interests()->firstOrCreate(
             ['user_id' => $request->user()->id],
             ['message' => $request->validated('message'), 'status' => InterestStatus::Pending],
         );
+
+        if ($interest->wasRecentlyCreated) {
+            PlatformMail::deliver($item->user, new NewInterestMail($interest));
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Pedido enviado. Avisamos-te quando o doador responder.']);
 
@@ -79,7 +105,8 @@ class InterestController extends Controller
         $status = InterestStatus::from($request->validated('status'));
 
         // Contacts are never exchanged over a donation that is not public or with a suspended account.
-        if ($status === InterestStatus::Accepted && (! $interest->item->isPublic() || $interest->user->isSuspended())) {
+        if ($status === InterestStatus::Accepted
+            && (! $interest->item->isPublic() || $interest->user->isSuspended() || $request->user()->hasBlockWith($interest->user))) {
             Inertia::flash('toast', ['type' => 'warning', 'message' => 'Este pedido já não pode ser aceite.']);
 
             return back();
@@ -99,6 +126,10 @@ class InterestController extends Controller
 
         if ($status === InterestStatus::Accepted && $interest->item->status === ItemStatus::Available) {
             $interest->item->update(['status' => ItemStatus::Reserved]);
+        }
+
+        if ($status === InterestStatus::Accepted) {
+            PlatformMail::deliver($interest->user, new InterestAcceptedMail($interest));
         }
 
         Inertia::flash('toast', [
@@ -156,6 +187,8 @@ class InterestController extends Controller
             'message' => $interest->message,
             'status' => $interest->status->toOption(),
             'created' => $interest->created_at->diffForHumans(),
+            // The viewer's own answer to "how did it go?", once the request was accepted.
+            'my_rating' => $interest->ratings->first(fn (Rating $rating): bool => $rating->user_id === request()->user()?->id)?->outcome->toOption(),
             'item' => [
                 // No link when the viewer could not open the donation's page.
                 'id' => $available && $linked ? $interest->item->id : null,

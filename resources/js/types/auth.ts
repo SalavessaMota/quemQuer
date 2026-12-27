@@ -3,6 +3,7 @@ export type User = {
     name: string;
     email: string;
     phone: string | null;
+    email_notifications: boolean;
     is_admin: boolean;
     email_verified_at: string | null;
     created_at: string;

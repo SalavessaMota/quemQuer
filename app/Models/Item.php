@@ -126,6 +126,16 @@ class Item extends Model
     }
 
     /**
+     * Leave out donations of people the viewer blocked or was blocked by.
+     *
+     * @param  Builder<Item>  $query
+     */
+    public function scopeWithoutBlocked(Builder $query, ?User $viewer): void
+    {
+        $query->when($viewer?->blockedIds(), fn (Builder $query, array $ids) => $query->whereNotIn('user_id', $ids));
+    }
+
+    /**
      * Whether people other than the donor and the moderators can see it.
      */
     public function isPublic(): bool

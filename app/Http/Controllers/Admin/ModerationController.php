@@ -10,6 +10,8 @@ use App\Models\Item;
 use App\Models\ModerationAction;
 use App\Models\Report;
 use App\Models\User;
+use App\Notifications\DonationRemovedMail;
+use App\Notifications\PlatformMail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -115,6 +117,9 @@ class ModerationController extends Controller
 
         $this->closeReports($request->user(), $item, ReportStatus::Resolved);
         ModerationAction::record($request->user(), 'item.removed', $item, $request->validated('reason'));
+
+        // Last, so a slow mail server cannot leave the removal half done.
+        PlatformMail::deliver($item->user, new DonationRemovedMail($item));
 
         return $this->done('Doação removida. O doador vê o motivo nas suas doações.');
     }

@@ -13,6 +13,7 @@ import CategoryIcon from '@/components/CategoryIcon.vue';
 import ContactDetails from '@/components/ContactDetails.vue';
 import InputError from '@/components/InputError.vue';
 import ReportDialog from '@/components/ReportDialog.vue';
+import ReputationLine from '@/components/ReputationLine.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
@@ -26,11 +27,12 @@ import {
     mine as itemsMine,
 } from '@/routes/items';
 import { rules } from '@/routes/legal';
-import type { Contact, Item, Option } from '@/types';
+import type { Contact, Item, Option, Reputation } from '@/types';
 
 const props = defineProps<{
     item: Item;
     isOwner: boolean;
+    donorReputation: Reputation;
     interest: { id: number; status: Option; contact: Contact | null } | null;
     reportReasons: Option[];
 }>();
@@ -188,6 +190,9 @@ const cancelRequest = () => {
                     <li v-if="item.donor" class="flex items-center gap-1.5">
                         <UserRound class="size-4 shrink-0" aria-hidden="true" />
                         Doado por {{ item.donor.name }}
+                    </li>
+                    <li v-if="item.donor && !isOwner" class="flex items-center">
+                        <ReputationLine :reputation="donorReputation" />
                     </li>
                     <li class="flex items-center gap-1.5">
                         <Handshake class="size-4 shrink-0" aria-hidden="true" />

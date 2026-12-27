@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Interests;
 
+use App\Enums\InterestStatus;
 use App\Enums\ItemStatus;
 use App\Models\Item;
 use App\Models\User;
@@ -23,7 +24,8 @@ class StoreInterestRequest extends FormRequest
 
         return ! $item->isOwnedBy($this->user())
             && $item->status === ItemStatus::Available
-            && $item->isPublic();
+            && $item->isPublic()
+            && ! $this->user()->hasBlockWith($item->user);
     }
 
     /**
@@ -44,6 +46,14 @@ class StoreInterestRequest extends FormRequest
         return [
             function (Validator $validator): void {
                 if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $open = (int) config('moderation.max_pending_interests');
+
+                if ($this->user()->interests()->where('status', InterestStatus::Pending)->count() >= $open) {
+                    $validator->errors()->add('message', "Já tens {$open} pedidos à espera de resposta. Cancela um ou espera por uma resposta.");
+
                     return;
                 }
 

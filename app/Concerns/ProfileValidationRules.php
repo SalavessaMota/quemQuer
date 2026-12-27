@@ -21,6 +21,7 @@ trait ProfileValidationRules
             'name' => $this->nameRules(),
             'email' => $this->emailRules($userId),
             'phone' => $this->phoneRules(),
+            'email_notifications' => ['sometimes', 'boolean'],
         ];
     }
 

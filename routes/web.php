@@ -1,12 +1,14 @@
 <?php
 
 use App\Http\Controllers\Admin\ModerationController;
+use App\Http\Controllers\BlockController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InterestController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ItemPhotoController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\MyItemController;
+use App\Http\Controllers\RatingController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SuspendedAccountController;
 use Illuminate\Support\Facades\Route;
@@ -47,6 +49,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::patch('pedidos/{interest}', [InterestController::class, 'update'])->name('interests.update')->missing($requestGone);
     Route::delete('pedidos/{interest}', [InterestController::class, 'destroy'])->name('interests.destroy')->missing($requestGone);
+
+    Route::post('pedidos/{interest}/avaliacao', [RatingController::class, 'store'])->name('ratings.store')->missing($requestGone);
+    Route::post('bloqueios/{user}', [BlockController::class, 'store'])->name('blocks.store');
+    Route::delete('bloqueios/{user}', [BlockController::class, 'destroy'])->where('user', '[0-9]{1,18}')->name('blocks.destroy');
 
     Route::post('denuncias', [ReportController::class, 'store'])->middleware('throttle:10,1,reports')->name('reports.store');
 });

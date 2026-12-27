@@ -30,5 +30,13 @@ defineProps<{
                 </a>
             </li>
         </ul>
+        <p
+            class="mt-3 border-t border-brand-200 pt-3 text-sm text-ink/75"
+            data-test="safety-tips"
+        >
+            Combinem a entrega num sítio público e, se puderes, vai acompanhado.
+            Uma doação é sempre gratuita: nunca pagues portes, reservas ou
+            sinais, nem partilhes códigos que recebas por SMS.
+        </p>
     </div>
 </template>

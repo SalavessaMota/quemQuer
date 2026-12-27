@@ -57,9 +57,24 @@ export type InterestSummary = {
     };
     contact: Contact | null;
     party_id: number;
+    my_rating: Option | null;
+    blocked: boolean;
 };
 
-export type ReceivedInterest = InterestSummary & { requester: string };
+export type Reputation = {
+    good: number;
+    no_show: number;
+};
+
+export type BlockedPerson = {
+    id: number;
+    name: string;
+};
+
+export type ReceivedInterest = InterestSummary & {
+    requester: string;
+    reputation: Reputation;
+};
 
 export type SentInterest = InterestSummary & { donor: string | null };
 

@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\RatingOutcome;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\InterestController;
 use App\Models\Interest;
 use App\Models\Item;
 use App\Models\ItemPhoto;
+use App\Models\Rating;
 use App\Models\Report;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -30,6 +32,7 @@ class DataExportController extends Controller
                 'nome' => $user->name,
                 'email' => $user->email,
                 'telefone' => $user->phone,
+                'avisos_por_email' => $user->email_notifications,
                 'email_confirmado_em' => $user->email_verified_at?->toIso8601String(),
                 'conta_criada_em' => $user->created_at?->toIso8601String(),
                 'termos_aceites_em' => $user->terms_accepted_at?->toIso8601String(),
@@ -79,6 +82,17 @@ class DataExportController extends Controller
                     'estado' => $report->status->label(),
                     'enviada_em' => $report->created_at->toIso8601String(),
                 ])->all(),
+            'avaliacoes_feitas' => Rating::query()->where('user_id', $user->id)->latest()->get()
+                ->map(fn (Rating $rating): array => [
+                    'resultado' => $rating->outcome->label(),
+                    'feita_em' => $rating->created_at?->toIso8601String(),
+                ])->all(),
+            // Totals only: a list with dates could point to the person who gave each one.
+            'avaliacoes_recebidas' => collect(RatingOutcome::cases())
+                ->mapWithKeys(fn (RatingOutcome $outcome): array => [
+                    $outcome->label() => Rating::query()->where('rated_id', $user->id)->where('outcome', $outcome)->count(),
+                ])->all(),
+            'pessoas_bloqueadas' => $user->blockedUsers()->count(),
             'sessoes' => DB::table('sessions')->where('user_id', $user->id)->orderByDesc('last_activity')->get()
                 ->map(fn (object $session): array => [
                     'endereco_ip' => $session->ip_address,
