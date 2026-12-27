@@ -8,6 +8,8 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { privacy } from '@/routes/legal';
+import { data as exportData } from '@/routes/profile';
 import { send } from '@/routes/verification';
 
 const page = usePage();
@@ -98,6 +100,27 @@ const user = computed(() => page.props.auth.user!);
                 >Guardar</Button
             >
         </Form>
+    </div>
+
+    <div class="space-y-4">
+        <Heading
+            variant="small"
+            title="Os teus dados"
+            description="Descarrega uma cópia de tudo o que guardamos sobre ti"
+        />
+        <div class="flex flex-wrap items-center gap-4">
+            <a
+                :href="exportData().url"
+                class="btn btn-outline"
+                data-test="export-data-link"
+                >Descarregar os meus dados</a
+            >
+            <Link
+                :href="privacy()"
+                class="text-sm font-semibold text-brand-800 underline underline-offset-4"
+                >Política de Privacidade</Link
+            >
+        </div>
     </div>
 
     <DeleteUser />

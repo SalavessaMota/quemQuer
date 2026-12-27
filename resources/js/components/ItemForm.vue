@@ -5,6 +5,7 @@ import { computed, onBeforeUnmount, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Spinner } from '@/components/ui/spinner';
 import { store, update } from '@/routes/items';
+import { rules } from '@/routes/legal';
 import type { Item, Option } from '@/types';
 
 const props = defineProps<{
@@ -24,6 +25,7 @@ const form = useForm({
     locality: props.item?.locality ?? '',
     photos: [] as File[],
     remove_photos: [] as number[],
+    rules: false,
 });
 
 // Server errors for uploads arrive as "photos" or "photos.N".
@@ -269,6 +271,40 @@ const submit = () => {
             </ul>
             <InputError :message="photoError" class="mt-2" />
         </fieldset>
+
+        <div
+            v-if="!item"
+            class="flex flex-col gap-3 rounded-2xl bg-brand-50 p-4"
+        >
+            <p class="text-sm leading-relaxed text-ink/80">
+                <strong class="font-bold text-ink"
+                    >Levantamento no local.</strong
+                >
+                Quem receber vem buscar o item, à hora que combinarem. Não há
+                envios nem pagamentos.
+            </p>
+            <label class="flex cursor-pointer items-start gap-3 text-sm">
+                <input
+                    v-model="form.rules"
+                    type="checkbox"
+                    class="mt-0.5 size-4 shrink-0 accent-brand-700"
+                    :aria-invalid="Boolean(errors.rules)"
+                    aria-describedby="rules-error"
+                    data-test="rules-checkbox"
+                />
+                <span>
+                    Li e aceito as
+                    <a
+                        :href="rules().url"
+                        target="_blank"
+                        rel="noopener"
+                        class="font-semibold text-brand-800 underline underline-offset-4"
+                        >Regras das doações</a
+                    >.
+                </span>
+            </label>
+            <InputError id="rules-error" :message="errors.rules" />
+        </div>
 
         <div class="flex flex-wrap items-center gap-4 pt-2">
             <button

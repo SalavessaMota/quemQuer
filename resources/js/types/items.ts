@@ -59,3 +59,10 @@ export type InterestSummary = {
 export type ReceivedInterest = InterestSummary & { requester: string };
 
 export type SentInterest = InterestSummary & { donor: string };
+
+export type Operator = {
+    name: string | null;
+    tax_id: string | null;
+    address: string | null;
+    email: string | null;
+};

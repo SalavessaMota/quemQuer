@@ -21,6 +21,17 @@ class StoreItemRequest extends FormRequest
             ...self::detailRules(),
             'photos' => ['required', 'array', 'min:1', 'max:'.Item::MAX_PHOTOS],
             'photos.*' => self::photoRules(),
+            'rules' => ['accepted'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'rules.accepted' => 'Para publicar tens de aceitar as Regras das doações.',
         ];
     }
 

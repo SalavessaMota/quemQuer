@@ -91,6 +91,7 @@ class ItemController extends Controller
             'item' => ItemResource::make($item)->resolve(),
             'isOwner' => $isOwner,
             'interest' => $interest ? [
+                'id' => $interest->id,
                 'status' => $interest->status->toOption(),
                 // The donor's contact is only revealed once the request is accepted.
                 'contact' => $interest->status === InterestStatus::Accepted ? $item->user->contact() : null,
@@ -107,7 +108,7 @@ class ItemController extends Controller
     {
         $item = $this->transaction(function () use ($request): Item {
             /** @var Item $item */
-            $item = $request->user()->items()->create($request->safe()->except('photos'));
+            $item = $request->user()->items()->create($request->safe()->except(['photos', 'rules']));
 
             $this->storePhotos($item, $request->file('photos', []));
 

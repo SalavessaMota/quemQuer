@@ -26,6 +26,7 @@ function itemPayload(array $overrides = []): array
         'district' => 'lisboa',
         'locality' => 'Benfica',
         'photos' => [UploadedFile::fake()->image('cama.jpg')],
+        'rules' => '1',
         ...$overrides,
     ];
 }
@@ -127,6 +128,7 @@ test('a donation needs valid details and photos', function (array $overrides, st
     'unknown condition' => [['condition' => 'partido'], 'condition'],
     'unknown district' => [['district' => 'madrid'], 'district'],
     'no photos' => [['photos' => []], 'photos'],
+    'rules not accepted' => [['rules' => '0'], 'rules'],
     'too many photos' => [['photos' => array_fill(0, 6, 'placeholder')], 'photos'],
     'not an image' => [fn () => ['photos' => [UploadedFile::fake()->create('notas.pdf', 100, 'application/pdf')]], 'photos.0'],
     'image too large' => [fn () => ['photos' => [UploadedFile::fake()->image('grande.jpg')->size(5121)]], 'photos.0'],

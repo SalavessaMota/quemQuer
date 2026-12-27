@@ -31,6 +31,8 @@ class RegistrationTest extends TestCase
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
+            'adult' => '1',
+            'terms' => '1',
         ]);
 
         $this->assertAuthenticated();

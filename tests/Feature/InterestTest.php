@@ -221,3 +221,56 @@ test('the number of pending requests is shared with every page', function () {
     $this->get(route('home'))
         ->assertInertia(fn (Assert $page) => $page->where('pendingInterests', 0));
 });
+
+test('a requester can cancel a request that has not been answered', function () {
+    $interest = Interest::factory()->create();
+
+    $this->actingAs($interest->user)
+        ->from(route('items.show', $interest->item))
+        ->delete(route('interests.destroy', $interest))
+        ->assertRedirect(route('items.show', $interest->item));
+
+    expect(Interest::count())->toBe(0)
+        ->and($interest->item->refresh()->status)->toBe(ItemStatus::Available);
+});
+
+test('only the requester can cancel a request, and only while it is pending', function () {
+    $pending = Interest::factory()->create();
+    $accepted = Interest::factory()->for(Item::factory()->reserved())->accepted()->create();
+    $declined = Interest::factory()->declined()->create();
+
+    $this->delete(route('interests.destroy', $pending))->assertRedirect(route('login'));
+    $this->actingAs($pending->item->user)->delete(route('interests.destroy', $pending))->assertForbidden();
+    $this->actingAs(User::factory()->create())->delete(route('interests.destroy', $pending))->assertForbidden();
+
+    // An answered request stays: the requester gets a message, not an error.
+    $this->actingAs($accepted->user)
+        ->from(route('interests.index'))
+        ->delete(route('interests.destroy', $accepted))
+        ->assertRedirect(route('interests.index'));
+    $this->actingAs($declined->user)->delete(route('interests.destroy', $declined))->assertRedirect();
+
+    expect(Interest::count())->toBe(3)
+        ->and($accepted->refresh()->status)->toBe(InterestStatus::Accepted)
+        ->and($accepted->item->status)->toBe(ItemStatus::Reserved);
+});
+
+test('answering or cancelling a request that no longer exists leads back to the requests page', function () {
+    $interest = Interest::factory()->create();
+    $donor = $interest->item->user;
+    $requester = $interest->user;
+    $url = route('interests.update', $interest);
+
+    $interest->delete();
+
+    $this->actingAs($donor)->patch($url, ['status' => 'aceite'])->assertRedirect(route('interests.index'));
+    $this->actingAs($requester)->delete($url)->assertRedirect(route('interests.index'));
+});
+
+test('the item page tells the requester which request is theirs', function () {
+    $interest = Interest::factory()->create();
+
+    $this->actingAs($interest->user)
+        ->get(route('items.show', $interest->item))
+        ->assertInertia(fn (Assert $page) => $page->where('interest.id', $interest->id));
+});

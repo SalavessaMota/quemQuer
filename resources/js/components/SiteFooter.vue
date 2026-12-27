@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import { LOGO_URL, TAGLINE } from '@/lib/brand';
 import { about, home } from '@/routes';
 import { index as itemsIndex } from '@/routes/items';
+import { privacy, rules, terms } from '@/routes/legal';
 
 const page = usePage();
 const name = computed(() => page.props.name);
@@ -40,6 +41,11 @@ const year = new Date().getFullYear();
                     >Como funciona</Link
                 >
                 <Link :href="about()" class="hover:text-ink">Sobre</Link>
+                <Link :href="rules()" class="hover:text-ink">Regras</Link>
+                <Link :href="terms()" class="hover:text-ink">Termos</Link>
+                <Link :href="privacy()" class="hover:text-ink"
+                    >Privacidade</Link
+                >
             </nav>
             <p class="text-sm text-ink/70">© {{ year }} Nuno Salavessa</p>
         </div>

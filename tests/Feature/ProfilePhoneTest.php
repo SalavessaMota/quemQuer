@@ -9,6 +9,8 @@ test('a user can register with an optional phone number', function () {
         'phone' => '912 345 678',
         'password' => 'password',
         'password_confirmation' => 'password',
+        'adult' => '1',
+        'terms' => '1',
     ])->assertSessionHasNoErrors();
 
     expect(User::sole()->phone)->toBe('912 345 678');

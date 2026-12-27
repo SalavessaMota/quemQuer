@@ -22,13 +22,25 @@ class CreateNewUser implements CreatesNewUsers
         Validator::make($input, [
             ...$this->profileRules(),
             'password' => $this->passwordRules(),
+            'adult' => ['accepted'],
+            'terms' => ['accepted'],
+        ], [
+            'adult.accepted' => 'Só podes criar conta se tiveres '.config('legal.minimum_age').' anos ou mais.',
+            'terms.accepted' => 'Para criar conta tens de aceitar os Termos e as Regras das doações.',
         ])->validate();
 
-        return User::create([
+        $user = new User([
             'name' => $input['name'],
             'email' => $input['email'],
             'phone' => $input['phone'] ?? null,
             'password' => $input['password'],
         ]);
+
+        $user->forceFill([
+            'terms_accepted_at' => now(),
+            'terms_version' => config('legal.terms_version'),
+        ])->save();
+
+        return $user;
     }
 }

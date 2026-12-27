@@ -31,6 +31,8 @@ function publicFormPayload(string $route): array
             'email' => 'ana@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
+            'adult' => '1',
+            'terms' => '1',
         ];
     }
 

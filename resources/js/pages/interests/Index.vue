@@ -3,7 +3,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import ContactDetails from '@/components/ContactDetails.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { update } from '@/routes/interests';
+import { destroy, update } from '@/routes/interests';
 import { index as itemsIndex, show } from '@/routes/items';
 import type { ReceivedInterest, SentInterest } from '@/types';
 
@@ -24,6 +24,14 @@ const respond = (id: number, status: 'aceite' | 'recusado') => {
             onFinish: () => (responding.value = null),
         },
     );
+};
+
+const cancel = (id: number) => {
+    router.delete(destroy(id).url, {
+        preserveScroll: true,
+        onStart: () => (responding.value = id),
+        onFinish: () => (responding.value = null),
+    });
 };
 </script>
 
@@ -157,6 +165,16 @@ const respond = (id: number, status: 'aceite' | 'recusado') => {
                             </p>
                         </div>
                     </div>
+
+                    <button
+                        v-if="interest.status.value === 'pendente'"
+                        type="button"
+                        class="btn btn-outline mt-4"
+                        :disabled="responding === interest.id"
+                        @click="cancel(interest.id)"
+                    >
+                        Cancelar pedido
+                    </button>
 
                     <ContactDetails
                         v-if="interest.contact"

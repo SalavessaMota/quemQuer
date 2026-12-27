@@ -14,4 +14,12 @@ class InterestPolicy
     {
         return $interest->item->isOwnedBy($user);
     }
+
+    /**
+     * Only the requester can withdraw a request.
+     */
+    public function withdraw(User $user, Interest $interest): bool
+    {
+        return $interest->user_id === $user->id;
+    }
 }

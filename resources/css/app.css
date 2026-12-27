@@ -143,6 +143,26 @@
         @apply text-sm font-bold text-ink;
     }
 
+    .legal h2 {
+        @apply mt-10 text-xl font-extrabold tracking-tight text-ink;
+    }
+
+    .legal p {
+        @apply mt-4 leading-relaxed text-ink/80;
+    }
+
+    .legal ul {
+        @apply mt-4 list-disc space-y-2 pl-6 leading-relaxed text-ink/80;
+    }
+
+    .legal a {
+        @apply font-semibold text-brand-800 underline underline-offset-4;
+    }
+
+    .legal code {
+        @apply rounded bg-brand-50 px-1.5 py-0.5 text-sm break-all;
+    }
+
     .nav-link {
         @apply rounded-lg px-3 py-2 text-sm font-semibold text-ink/75 transition-colors hover:bg-brand-100 hover:text-ink;
     }

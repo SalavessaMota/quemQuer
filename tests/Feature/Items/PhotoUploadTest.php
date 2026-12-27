@@ -46,6 +46,7 @@ function donationWith(UploadedFile ...$photos): array
         'condition' => 'usado',
         'district' => 'lisboa',
         'photos' => $photos,
+        'rules' => '1',
     ];
 }
 

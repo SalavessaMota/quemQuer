@@ -5,11 +5,13 @@ import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
 import Turnstile from '@/components/Turnstile.vue';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useTurnstile } from '@/composables/useTurnstile';
 import { login } from '@/routes';
+import { privacy, rules, terms } from '@/routes/legal';
 import { store } from '@/routes/register';
 
 defineProps<{
@@ -114,6 +116,67 @@ const { token, waiting, reset } = useTurnstile();
                 <InputError :message="errors.password_confirmation" />
             </div>
 
+            <div class="grid gap-3">
+                <Label
+                    for="adult"
+                    class="flex items-start gap-3 leading-snug font-normal"
+                >
+                    <Checkbox
+                        id="adult"
+                        name="adult"
+                        :tabindex="6"
+                        :aria-invalid="Boolean(errors.adult)"
+                        aria-describedby="adult-error"
+                        class="mt-0.5"
+                    />
+                    <span>Tenho 18 anos ou mais.</span>
+                </Label>
+                <InputError id="adult-error" :message="errors.adult" />
+
+                <Label
+                    for="terms"
+                    class="flex items-start gap-3 leading-snug font-normal"
+                >
+                    <Checkbox
+                        id="terms"
+                        name="terms"
+                        :tabindex="7"
+                        :aria-invalid="Boolean(errors.terms)"
+                        aria-describedby="terms-error"
+                        class="mt-0.5"
+                    />
+                    <span>
+                        Li e aceito os
+                        <a
+                            :href="terms().url"
+                            target="_blank"
+                            rel="noopener"
+                            :tabindex="7"
+                            class="font-semibold text-brand-800 underline underline-offset-4"
+                            >Termos</a
+                        >
+                        e as
+                        <a
+                            :href="rules().url"
+                            target="_blank"
+                            rel="noopener"
+                            :tabindex="7"
+                            class="font-semibold text-brand-800 underline underline-offset-4"
+                            >Regras das doações</a
+                        >, e li a
+                        <a
+                            :href="privacy().url"
+                            target="_blank"
+                            rel="noopener"
+                            :tabindex="7"
+                            class="font-semibold text-brand-800 underline underline-offset-4"
+                            >Política de Privacidade</a
+                        >.
+                    </span>
+                </Label>
+                <InputError id="terms-error" :message="errors.terms" />
+            </div>
+
             <Turnstile
                 ref="turnstile"
                 v-model="token"
@@ -124,7 +187,7 @@ const { token, waiting, reset } = useTurnstile();
                 type="submit"
                 size="lg"
                 class="w-full"
-                :tabindex="6"
+                :tabindex="8"
                 :disabled="processing || waiting"
                 data-test="register-user-button"
             >
@@ -135,7 +198,7 @@ const { token, waiting, reset } = useTurnstile();
 
         <div class="text-center text-sm text-muted-foreground">
             Já tens conta?
-            <TextLink :href="login()" :tabindex="7">Entrar</TextLink>
+            <TextLink :href="login()" :tabindex="9">Entrar</TextLink>
         </div>
     </Form>
 </template>

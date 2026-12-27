@@ -1,6 +1,13 @@
 <script setup lang="ts">
-import { Form, Head, Link, usePage } from '@inertiajs/vue3';
-import { ArrowLeft, Clock, MapPin, Pencil, UserRound } from '@lucide/vue';
+import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
+import {
+    ArrowLeft,
+    Clock,
+    Handshake,
+    MapPin,
+    Pencil,
+    UserRound,
+} from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import ContactDetails from '@/components/ContactDetails.vue';
@@ -8,18 +15,22 @@ import InputError from '@/components/InputError.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
-import { store as storeInterest } from '@/routes/interests';
+import {
+    destroy as destroyInterest,
+    store as storeInterest,
+} from '@/routes/interests';
 import {
     edit as editItem,
     index as itemsIndex,
     mine as itemsMine,
 } from '@/routes/items';
+import { rules } from '@/routes/legal';
 import type { Contact, Item, Option } from '@/types';
 
 const props = defineProps<{
     item: Item;
     isOwner: boolean;
-    interest: { status: Option; contact: Contact | null } | null;
+    interest: { id: number; status: Option; contact: Contact | null } | null;
 }>();
 
 const page = usePage();
@@ -37,6 +48,20 @@ const place = computed(() =>
 );
 
 const isAvailable = computed(() => props.item.status.value === 'disponivel');
+
+const cancelling = ref(false);
+
+const cancelRequest = () => {
+    if (!props.interest) {
+        return;
+    }
+
+    router.delete(destroyInterest(props.interest.id).url, {
+        preserveScroll: true,
+        onStart: () => (cancelling.value = true),
+        onFinish: () => (cancelling.value = false),
+    });
+};
 </script>
 
 <template>
@@ -135,6 +160,10 @@ const isAvailable = computed(() => props.item.status.value === 'disponivel');
                         <UserRound class="size-4 shrink-0" aria-hidden="true" />
                         Doado por {{ item.donor.name }}
                     </li>
+                    <li class="flex items-center gap-1.5">
+                        <Handshake class="size-4 shrink-0" aria-hidden="true" />
+                        Levantamento no local, a combinar
+                    </li>
                 </ul>
 
                 <p
@@ -186,6 +215,16 @@ const isAvailable = computed(() => props.item.status.value === 'disponivel');
                                     : 'O doador não aceitou este pedido.'
                             }}
                         </p>
+                        <button
+                            v-if="interest.status.value === 'pendente'"
+                            type="button"
+                            class="btn btn-outline mt-4"
+                            :disabled="cancelling"
+                            data-test="cancel-interest-button"
+                            @click="cancelRequest"
+                        >
+                            Cancelar pedido
+                        </button>
                     </template>
 
                     <template v-else-if="!isAvailable">
@@ -239,6 +278,17 @@ const isAvailable = computed(() => props.item.status.value === 'disponivel');
                             placeholder="Ex.: posso ir buscar ao fim de semana."
                         ></textarea>
                         <InputError :message="errors.message" class="mt-1.5" />
+                        <p class="mt-3 text-sm text-ink/70">
+                            És tu que vais buscar o item. Nunca pagues nada, nem
+                            portes nem reservas.
+                            <a
+                                :href="rules().url"
+                                target="_blank"
+                                rel="noopener"
+                                class="font-semibold text-brand-800 underline underline-offset-4"
+                                >Ver as regras</a
+                            >
+                        </p>
                         <button
                             class="btn btn-primary mt-4 px-6 py-3 text-base"
                             :disabled="processing"

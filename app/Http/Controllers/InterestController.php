@@ -10,6 +10,7 @@ use App\Models\Interest;
 use App\Models\Item;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -85,6 +86,23 @@ class InterestController extends Controller
                 ? 'Pedido aceite. Os contactos ficaram visíveis para os dois.'
                 : 'Pedido recusado.',
         ]);
+
+        return back();
+    }
+
+    public function destroy(Interest $interest): RedirectResponse
+    {
+        Gate::authorize('withdraw', $interest);
+
+        // Only an unanswered request can be withdrawn, also if the donor answers at the same moment.
+        $withdrawn = Interest::query()
+            ->whereKey($interest->id)
+            ->where('status', InterestStatus::Pending)
+            ->delete();
+
+        Inertia::flash('toast', $withdrawn === 0
+            ? ['type' => 'warning', 'message' => 'Este pedido já tinha sido respondido.']
+            : ['type' => 'success', 'message' => 'Pedido cancelado.']);
 
         return back();
     }
