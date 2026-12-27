@@ -1,0 +1,51 @@
+<?php
+
+return [
+    'accepted' => 'O campo :attribute tem de ser aceite.',
+    'array' => 'O campo :attribute tem de ser uma lista.',
+    'boolean' => 'O campo :attribute tem de ser verdadeiro ou falso.',
+    'confirmed' => 'A confirmação do campo :attribute não coincide.',
+    'current_password' => 'A palavra-passe está incorreta.',
+    'dimensions' => 'A imagem de :attribute é demasiado grande ou não pôde ser lida.',
+    'email' => 'O campo :attribute tem de ser um endereço de email válido.',
+    'enum' => 'O valor escolhido para :attribute é inválido.',
+    'exists' => 'O valor escolhido para :attribute é inválido.',
+    'file' => 'O campo :attribute tem de ser um ficheiro.',
+    'image' => 'O campo :attribute tem de ser uma imagem.',
+    'in' => 'O valor escolhido para :attribute é inválido.',
+    'integer' => 'O campo :attribute tem de ser um número inteiro.',
+    'lowercase' => 'O campo :attribute tem de estar em minúsculas.',
+    'max' => [
+        'array' => 'O campo :attribute não pode ter mais de :max itens.',
+        'file' => 'O campo :attribute não pode ter mais de :max kilobytes.',
+        'numeric' => 'O campo :attribute não pode ser superior a :max.',
+        'string' => 'O campo :attribute não pode ter mais de :max caracteres.',
+    ],
+    'mimes' => 'O campo :attribute tem de ser um ficheiro do tipo: :values.',
+    'min' => [
+        'array' => 'O campo :attribute tem de ter pelo menos :min itens.',
+        'file' => 'O campo :attribute tem de ter pelo menos :min kilobytes.',
+        'numeric' => 'O campo :attribute tem de ser pelo menos :min.',
+        'string' => 'O campo :attribute tem de ter pelo menos :min caracteres.',
+    ],
+    'password' => [
+        'letters' => 'O campo :attribute tem de conter pelo menos uma letra.',
+        'mixed' => 'O campo :attribute tem de conter pelo menos uma maiúscula e uma minúscula.',
+        'numbers' => 'O campo :attribute tem de conter pelo menos um número.',
+        'symbols' => 'O campo :attribute tem de conter pelo menos um símbolo.',
+        'uncompromised' => 'Esta :attribute apareceu numa fuga de dados. Escolhe outra.',
+    ],
+    'regex' => 'O formato do campo :attribute é inválido.',
+    'required' => 'O campo :attribute é obrigatório.',
+    'string' => 'O campo :attribute tem de ser texto.',
+    'unique' => 'Este valor de :attribute já está a ser utilizado.',
+    'uploaded' => 'Não foi possível carregar o ficheiro de :attribute.',
+
+    'attributes' => [
+        'name' => 'nome',
+        'email' => 'email',
+        'phone' => 'telefone',
+        'password' => 'palavra-passe',
+        'current_password' => 'palavra-passe atual',
+    ],
+];

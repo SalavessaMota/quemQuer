@@ -1,101 +1,76 @@
-# Table of Contents
+<p align="center">
+  <img src="public/images/logo-mark.png" alt="" width="120">
+</p>
 
-- [letsDonate](#letsdonate)
-- [About the Project](#about-the-project)
-- [Demo Video](#demo-video)
-- [Features](#features)
-- [Technologies Used](#technologies-used)
-- [Screenshots](#screenshots)
-- [Getting Started](#getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Installation](#installation)
-- [Reporting Bugs](#reporting-bugs)
-- [Suggesting Enhancements](#suggesting-enhancements)
-- [Making a Pull Request](#making-a-pull-request)
-- [Contact](#contact)
+# Quem Quer?
 
-# letsDonate
+**Não desperdices, doa!** A platform for giving away things you no longer use to people nearby who need them. The interface is in European Portuguese.
 
-![letsDonate Logo](static/images/letsdonatelogooficial.png)
+Donors publish an item with photos; anyone interested sends a request; contact details are only shared between the two once the donor accepts.
 
-Don’t waste, donate!
-
-## About the Project
-
-letsDonate is a platform designed to give your unused items a second life by donating them to those in need. Before you decide to throw away items, consider the possibility of making a difference in someone's life by donating them through letsDonate.
-
-## Demo Video
-
-Watch the letsDonate project demo video [here](https://www.youtube.com/watch?v=o347l4wsz5U).
+![Home page](docs/screenshots/home.jpg)
 
 ## Features
 
-- **User Registration:** Users can register by providing a username, contact, and password.
-- **Login/Logout:** Users can log in and out of their accounts.
-- **Add Items for Donation:** Registered users can add items for donation by providing item details and images.
-- **View Available Items:** All users can view the items available for donation.
-- **Delete Items:** Registered users can delete items they have posted.
-- **View Contact Information:** Registered users can view the contact information of donors.
+- **Browse donations** with search and filters by category, condition and district.
+- **Publish a donation** with one to five photos. Photos are re-encoded on upload, so EXIF data such as GPS coordinates is never published.
+- **Interest requests.** A donor's email and phone stay hidden until they accept a request, and the requester's stay hidden from the donor until then too.
+- **Manage your donations:** edit, mark as reserved or donated, delete.
+- **Accounts** with email verification and password reset, in Portuguese.
+- **Abuse protection:** rate limiting and Cloudflare Turnstile on login, registration and password reset.
 
-### Technologies Used
+| Donations                                                      | Donation                                          |
+| -------------------------------------------------------------- | ------------------------------------------------- |
+| ![Donations list with filters](docs/screenshots/donations.jpg) | ![Donation detail](docs/screenshots/donation.jpg) |
 
-- **Backend:** Python with Flask
-- **Database:** SQLite
-- **Frontend:** HTML, CSS, JavaScript, Bootstrap
-- **Template Engine:** Jinja
+| Donate an item                                             | Requests                                                                |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------- |
+| ![Form to publish a donation](docs/screenshots/donate.jpg) | ![Interest requests received by a donor](docs/screenshots/requests.jpg) |
 
-### Screenshots
+## Stack
 
-![Home](Screenshots/home.jpg)
-![About Us](Screenshots/AboutUS.jpg)
-![View Available Items](Screenshots/ItemTable.jpg)
-![View Contact Info](Screenshots/ContactInfo.jpg)
-![Register](Screenshots/Register.jpg)
-![Login](Screenshots/Login.jpg)
+- Laravel 13 with Fortify, on PHP 8.4
+- Inertia 3 with Vue 3 and TypeScript
+- Tailwind CSS 4
+- SQLite by default
+- Pest, PHPStan (Larastan) and Pint
 
-## Getting Started
+## Getting started
 
-These instructions will get you a copy of the project up and running on your local machine for development and testing purposes.
+Requirements: PHP 8.4 or later with the `gd` and `exif` extensions, Composer, and Node 22 or later.
 
-### Prerequisites
+```sh
+git clone https://github.com/SalavessaMota/letsDonate.git
+cd letsDonate
+composer setup
+php artisan migrate:fresh --seed
+composer dev
+```
 
-- Python
-- Flask
+`composer setup` installs the dependencies, creates `.env`, generates the app key, runs the migrations, links the storage folder and builds the frontend. `composer dev` starts the app and the Vite dev server.
 
-### Installation
+The seeder creates six sample donations and two accounts, `maria@example.com` and `joao@example.com`, both with the password `password`.
 
-1. Clone the repo
-   ```sh
-   git clone https://github.com/********/letsDonate.git
+### Configuration
 
-   pip install -r requirements.txt
+- **Turnstile.** Set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in `.env`. With either one empty the check is off. `.env.example` lists Cloudflare's test keys for local use.
+- **Mail.** The default mailer writes emails to `storage/logs/laravel.log`, which is where the email verification link appears locally.
+- **Uploads.** A donation can carry five photos of 5 MB each, so PHP needs `upload_max_filesize` of at least `5M` and `post_max_size` of at least `25M`. Processing a large photo uses up to about 200 MB of memory; the app raises `memory_limit` to `384M` for that step when it is lower.
 
-   python app.py
-   ```
+## Tests
 
-### Reporting Bugs
+```sh
+composer test
+```
 
-- Open a new issue to report a bug.
+This runs Pint, PHPStan and the Pest suite. The tests use an in-memory SQLite database and do not need a frontend build. `npm run check` and `npm run types:check` lint and type-check the frontend.
 
-### Suggesting Enhancements
+## History
 
-- If you have ideas for new features or improvements, open an issue to suggest them.
-
-### Making a Pull Request
-
-1. Fork the repo.
-2. Create a new branch (`git checkout -b new-feature`).
-3. Commit your changes (`git commit -am 'Add new feature'`).
-4. Push to the branch (`git push origin new-feature`).
-5. Create a new Pull Request.
-
-Before making a pull request, please make sure your code follows the coding standards and that all tests pass.
+Quem Quer? started as letsDonate, a CS50 final project written in Python with Flask ([original demo video](https://www.youtube.com/watch?v=o347l4wsz5U)). It was rebuilt on Laravel with the same idea and a new name; the Flask version remains in the repository history.
 
 ## Contact
 
-Nuno Salavessa Mota - [My Linkedin](https://www.linkedin.com/in/nunosalavessamota/) - nunosalavessa@hotmail.com
+Nuno Salavessa Mota - [LinkedIn](https://www.linkedin.com/in/nuno-salavessa-mota-160021254/) - nunosalavessa@hotmail.com
 
-Project Link: [https://github.com/SalavessaMota/letsDonate](https://github.com/SalavessaMota/letsDonate)
-
-
-Project Link: [https://github.com/SalavessaMota/letsDonate](https://github.com/SalavessaMota/letsDonate)
+Project link: [https://github.com/SalavessaMota/letsDonate](https://github.com/SalavessaMota/letsDonate)

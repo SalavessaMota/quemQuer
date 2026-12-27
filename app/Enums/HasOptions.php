@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Enums;
+
+trait HasOptions
+{
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    public static function options(): array
+    {
+        return array_map(
+            fn (self $case): array => ['value' => $case->value, 'label' => $case->label()],
+            self::cases(),
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function values(): array
+    {
+        return array_column(self::cases(), 'value');
+    }
+
+    /**
+     * @return array{value: string, label: string}
+     */
+    public function toOption(): array
+    {
+        return ['value' => $this->value, 'label' => $this->label()];
+    }
+}
