@@ -191,18 +191,18 @@ const steps = [
                         {{ collage[0].district.label }}
                     </figcaption>
                 </figure>
-                <!-- Illustration of a request notification, not live data. -->
+                <!-- Decorative badge, not live data. -->
                 <div
                     class="absolute right-0 bottom-0 flex w-[60%] items-center gap-3 rounded-2xl border border-ink/10 bg-white p-3 shadow-xl"
                     aria-hidden="true"
                 >
                     <span
-                        class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-800"
-                        >M</span
+                        class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-800"
                     >
-                    <p class="text-sm leading-snug text-ink/70">
-                        <strong class="font-bold text-ink">Maria</strong> tem
-                        interesse na tua doação
+                        <Check class="size-5" />
+                    </span>
+                    <p class="text-sm leading-snug font-bold text-ink">
+                        Já tem nova casa
                     </p>
                 </div>
             </div>

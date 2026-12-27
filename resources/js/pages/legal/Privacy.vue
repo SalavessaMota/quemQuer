@@ -57,6 +57,11 @@ const missing = '[por indicar]';
                 aos pedidos.
             </li>
             <li>
+                <strong>Avaliações e bloqueios:</strong> a resposta que dás a
+                "Como correu a entrega?" depois de um pedido aceite, e a lista
+                de pessoas que bloqueaste.
+            </li>
+            <li>
                 <strong>Denúncias e moderação:</strong> o motivo e os detalhes
                 das denúncias que fazes, e o motivo quando uma doação tua é
                 removida ou a conta suspensa.
@@ -86,6 +91,12 @@ const missing = '[por indicar]';
                 Para manter o serviço seguro e travar abusos (interesse
                 legítimo).
             </li>
+            <li>
+                Para te avisar por email quando alguém pede uma doação tua,
+                quando um pedido teu é aceite ou quando uma doação tua é
+                removida (execução do contrato). Podes desligar os dois
+                primeiros no teu perfil.
+            </li>
             <li>Para cumprir obrigações legais, quando existam.</li>
         </ul>
         <p>Não usamos os teus dados para publicidade nem os vendemos.</p>
@@ -99,6 +110,12 @@ const missing = '[por indicar]';
             <li>
                 <strong>Quando envias um pedido:</strong> o doador vê o teu
                 primeiro nome e a tua mensagem.
+            </li>
+            <li>
+                <strong>Avaliações:</strong> quem vê uma doação tua ou recebe um
+                pedido teu vê quantas pessoas disseram que a entrega contigo
+                correu bem e quantas disseram que não apareceste. Ninguém vê
+                quem deu cada avaliação. Quem bloqueias não é avisado.
             </li>
             <li>
                 <strong>A equipa de moderação:</strong> vê o nome e o email da
@@ -137,10 +154,10 @@ const missing = '[por indicar]';
                 enquanto a conta existir.
             </li>
             <li>
-                Se apagares a conta, as tuas doações, fotos e pedidos são
-                apagados de imediato. Ficam as denúncias que outras pessoas
-                fizeram sobre ti e o registo das ações da moderação, sem os teus
-                contactos.
+                Se apagares a conta, as tuas doações, fotos, pedidos, avaliações
+                e bloqueios são apagados de imediato. Ficam as denúncias que
+                outras pessoas fizeram sobre ti e o registo das ações da
+                moderação, sem os teus contactos.
             </li>
             <li>
                 A sessão expira ao fim de {{ sessionMinutes }} minutos sem

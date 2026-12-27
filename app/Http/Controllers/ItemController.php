@@ -52,7 +52,7 @@ class ItemController extends Controller
         $filters = $request->filters();
         $shown = $request->shown();
 
-        $query = Item::query()->listed()->filter($filters);
+        $query = Item::query()->listed()->withoutBlocked($request->user())->filter($filters);
         $total = (clone $query)->count();
 
         $items = $query
@@ -62,7 +62,7 @@ class ItemController extends Controller
             ->limit($shown)
             ->get();
 
-        $counts = Item::query()->listed()->toBase()
+        $counts = Item::query()->listed()->withoutBlocked($request->user())->toBase()
             ->selectRaw('category, count(*) as total')
             ->groupBy('category')
             ->pluck('total', 'category');
@@ -93,6 +93,9 @@ class ItemController extends Controller
         // Donations waiting for review or removed are only shown to the donor and moderators.
         abort_unless($item->isPublic() || $isOwner || $user?->is_admin, 404);
 
+        // A block cuts contact both ways.
+        abort_if($user !== null && ! $user->is_admin && $user->hasBlockWith($item->user), 404);
+
         /** @var Interest|null $interest */
         $interest = $user && ! $isOwner
             ? $item->interests()->where('user_id', $user->id)->first()
@@ -101,12 +104,15 @@ class ItemController extends Controller
         return Inertia::render('items/Show', [
             'item' => ItemResource::make($item)->resolve(),
             'isOwner' => $isOwner,
+            'donorReputation' => $item->user->reputation(),
             'reportReasons' => ReportReason::options(),
             'interest' => $interest ? [
                 'id' => $interest->id,
                 'status' => $interest->status->toOption(),
                 // The donor's contact is only revealed once the request is accepted.
-                'contact' => $interest->status === InterestStatus::Accepted ? $item->user->contact() : null,
+                'contact' => $interest->status === InterestStatus::Accepted && ! $user->hasBlockWith($item->user)
+                    ? $item->user->contact()
+                    : null,
             ] : null,
         ]);
     }

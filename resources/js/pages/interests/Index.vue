@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import BlockDialog from '@/components/BlockDialog.vue';
 import ContactDetails from '@/components/ContactDetails.vue';
+import HandoverRating from '@/components/HandoverRating.vue';
 import ReportDialog from '@/components/ReportDialog.vue';
+import ReputationLine from '@/components/ReputationLine.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { destroy, update } from '@/routes/interests';
 import { index as itemsIndex, show } from '@/routes/items';
@@ -12,6 +15,7 @@ defineProps<{
     received: ReceivedInterest[];
     sent: SentInterest[];
     reportReasons: Option[];
+    ratingOutcomes: Option[];
 }>();
 
 const responding = ref<number | null>(null);
@@ -82,8 +86,13 @@ const cancel = (id: number) => {
                                 >
                                 <StatusBadge :status="interest.status" />
                             </p>
-                            <p class="mt-0.5 text-sm text-ink/65">
-                                {{ interest.created }}
+                            <p
+                                class="mt-0.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink/65"
+                            >
+                                <span>{{ interest.created }}</span>
+                                <ReputationLine
+                                    :reputation="interest.reputation"
+                                />
                             </p>
                             <p
                                 v-if="interest.message"
@@ -122,7 +131,23 @@ const cancel = (id: number) => {
                         class="mt-4"
                     />
 
-                    <div class="mt-4 text-right">
+                    <HandoverRating
+                        v-if="interest.status.value === 'aceite'"
+                        :interest-id="interest.id"
+                        :outcomes="ratingOutcomes"
+                        :current="interest.my_rating"
+                        class="mt-4"
+                    />
+
+                    <div
+                        class="mt-4 flex flex-wrap items-center justify-end gap-x-5 gap-y-2"
+                    >
+                        <span
+                            v-if="interest.blocked"
+                            class="text-sm font-semibold text-ink/70"
+                            >Pessoa bloqueada</span
+                        >
+                        <BlockDialog v-else :id="interest.party_id" />
                         <ReportDialog
                             type="user"
                             :id="interest.party_id"
@@ -199,7 +224,23 @@ const cancel = (id: number) => {
                         class="mt-4"
                     />
 
-                    <div class="mt-4 text-right">
+                    <HandoverRating
+                        v-if="interest.status.value === 'aceite'"
+                        :interest-id="interest.id"
+                        :outcomes="ratingOutcomes"
+                        :current="interest.my_rating"
+                        class="mt-4"
+                    />
+
+                    <div
+                        class="mt-4 flex flex-wrap items-center justify-end gap-x-5 gap-y-2"
+                    >
+                        <span
+                            v-if="interest.blocked"
+                            class="text-sm font-semibold text-ink/70"
+                            >Pessoa bloqueada</span
+                        >
+                        <BlockDialog v-else :id="interest.party_id" />
                         <ReportDialog
                             type="user"
                             :id="interest.party_id"

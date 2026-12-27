@@ -20,7 +20,7 @@ class CreateNewUser implements CreatesNewUsers
     public function create(array $input): User
     {
         Validator::make($input, [
-            ...$this->profileRules(),
+            ...collect($this->profileRules())->except('email_notifications')->all(),
             'password' => $this->passwordRules(),
             'adult' => ['accepted'],
             'terms' => ['accepted'],

@@ -12,6 +12,9 @@ return [
     'daily_items' => (int) env('MODERATION_DAILY_ITEMS', 5),
     'daily_interests' => (int) env('MODERATION_DAILY_INTERESTS', 10),
 
+    // Unanswered requests one account can have at a time, so nobody asks for everything.
+    'max_pending_interests' => (int) env('MODERATION_MAX_PENDING_INTERESTS', 5),
+
     /*
     | A public donation reported by this many different accounts is hidden
     | until a moderator looks at it.
