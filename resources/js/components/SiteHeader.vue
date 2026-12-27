@@ -8,6 +8,7 @@ import {
     Package,
     Plus,
     Settings,
+    ShieldCheck,
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import {
@@ -29,6 +30,7 @@ import {
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { LOGO_URL } from '@/lib/brand';
 import { about, home, login, logout } from '@/routes';
+import { index as adminIndex } from '@/routes/admin';
 import { index as interestsIndex } from '@/routes/interests';
 import {
     create as itemsCreate,
@@ -39,8 +41,9 @@ import { edit as profileEdit } from '@/routes/profile';
 
 const page = usePage();
 const name = computed(() => page.props.name);
-const user = computed(() => page.props.auth.user);
+const user = computed(() => page.props.auth?.user ?? null);
 const pending = computed(() => page.props.pendingInterests);
+const moderationQueue = computed(() => page.props.moderationQueue);
 const pendingLabel = computed(() =>
     pending.value === 1
         ? '1 pedido por responder'
@@ -174,6 +177,23 @@ const handleLogout = () => {
                                 >
                             </Link>
                         </DropdownMenuItem>
+                        <DropdownMenuItem v-if="user.is_admin" as-child>
+                            <Link
+                                :href="adminIndex()"
+                                class="w-full cursor-pointer"
+                            >
+                                <ShieldCheck
+                                    class="size-4"
+                                    aria-hidden="true"
+                                />
+                                Moderação
+                                <span
+                                    v-if="moderationQueue"
+                                    class="ml-auto rounded-full bg-brand-700 px-1.5 text-xs font-bold text-white"
+                                    >{{ moderationQueue }}</span
+                                >
+                            </Link>
+                        </DropdownMenuItem>
                         <DropdownMenuItem as-child>
                             <Link
                                 :href="profileEdit()"
@@ -269,6 +289,19 @@ const handleLogout = () => {
                                     v-if="pending > 0"
                                     class="ml-auto rounded-full bg-brand-700 px-1.5 text-xs font-bold text-white"
                                     >{{ pending }}</span
+                                >
+                            </Link>
+                            <Link
+                                v-if="user.is_admin"
+                                :href="adminIndex()"
+                                class="nav-link flex items-center text-base"
+                                @click="closeMenu"
+                            >
+                                Moderação
+                                <span
+                                    v-if="moderationQueue"
+                                    class="ml-auto rounded-full bg-brand-700 px-1.5 text-xs font-bold text-white"
+                                    >{{ moderationQueue }}</span
                                 >
                             </Link>
                             <Link

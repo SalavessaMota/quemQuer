@@ -306,6 +306,8 @@ const submit = () => {
             <InputError id="rules-error" :message="errors.rules" />
         </div>
 
+        <InputError :message="errors.limit" />
+
         <div class="flex flex-wrap items-center gap-4 pt-2">
             <button
                 class="btn btn-primary px-6 py-3 text-base"

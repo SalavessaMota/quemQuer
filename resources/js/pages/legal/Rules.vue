@@ -99,8 +99,10 @@ const name = computed(() => page.props.name);
 
         <h2>9. Quando algo corre mal</h2>
         <p>
-            Se vires um anúncio que não cumpre estas regras, ou se alguém te
-            tratar mal ou te pedir dinheiro, escreve-nos para
+            Se vires um anúncio que não cumpre estas regras, usa "Denunciar esta
+            doação" na página do anúncio. Se alguém te tratar mal ou te pedir
+            dinheiro, denuncia essa pessoa na página dos teus pedidos. Também
+            nos podes escrever para
             <a v-if="operator.email" :href="`mailto:${operator.email}`">{{
                 operator.email
             }}</a

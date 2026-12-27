@@ -12,6 +12,7 @@ import { computed, ref } from 'vue';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import ContactDetails from '@/components/ContactDetails.vue';
 import InputError from '@/components/InputError.vue';
+import ReportDialog from '@/components/ReportDialog.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
@@ -31,6 +32,7 @@ const props = defineProps<{
     item: Item;
     isOwner: boolean;
     interest: { id: number; status: Option; contact: Contact | null } | null;
+    reportReasons: Option[];
 }>();
 
 const page = usePage();
@@ -76,6 +78,29 @@ const cancelRequest = () => {
             Todas as doações
         </Link>
 
+        <div
+            v-if="item.review.value !== 'aprovado'"
+            class="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-900"
+            role="status"
+        >
+            <template v-if="item.review.value === 'em-revisao'">
+                <p class="font-bold">Esta doação está em revisão</p>
+                <p class="mt-1 text-sm">
+                    Ainda não está visível para outras pessoas. Fica pública
+                    assim que a nossa equipa a rever.
+                </p>
+            </template>
+            <template v-else>
+                <p class="font-bold">Esta doação foi removida</p>
+                <p v-if="item.removal_reason" class="mt-1 text-sm">
+                    Motivo: {{ item.removal_reason }}
+                </p>
+                <p class="mt-1 text-sm">
+                    Se a corrigires, volta a ser revista pela nossa equipa.
+                </p>
+            </template>
+        </div>
+
         <div class="mt-5 grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
             <div class="rise">
                 <div
@@ -101,7 +126,11 @@ const cancelRequest = () => {
                         />
                     </div>
                     <StatusBadge
-                        :status="item.status"
+                        :status="
+                            item.review.value === 'aprovado'
+                                ? item.status
+                                : item.review
+                        "
                         class="absolute top-4 left-4 shadow-sm"
                     />
                 </div>
@@ -298,6 +327,18 @@ const cancelRequest = () => {
                             Tenho interesse
                         </button>
                     </Form>
+                </div>
+
+                <div
+                    v-if="user && !isOwner && item.review.value === 'aprovado'"
+                    class="mt-4 text-right"
+                >
+                    <ReportDialog
+                        type="item"
+                        :id="item.id"
+                        :reasons="reportReasons"
+                        label="Denunciar esta doação"
+                    />
                 </div>
             </div>
         </div>

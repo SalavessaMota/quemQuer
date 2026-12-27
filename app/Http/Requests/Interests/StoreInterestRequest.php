@@ -4,8 +4,12 @@ namespace App\Http\Requests\Interests;
 
 use App\Enums\ItemStatus;
 use App\Models\Item;
+use App\Models\User;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Validator;
 
 class StoreInterestRequest extends FormRequest
 {
@@ -17,7 +21,9 @@ class StoreInterestRequest extends FormRequest
         /** @var Item $item */
         $item = $this->route('item');
 
-        return ! $item->isOwnedBy($this->user()) && $item->status === ItemStatus::Available;
+        return ! $item->isOwnedBy($this->user())
+            && $item->status === ItemStatus::Available
+            && $item->isPublic();
     }
 
     /**
@@ -28,6 +34,31 @@ class StoreInterestRequest extends FormRequest
         return [
             'message' => ['nullable', 'string', 'max:500'],
         ];
+    }
+
+    /**
+     * @return list<Closure(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $limit = (int) config('moderation.daily_interests');
+
+                if (RateLimiter::hit(self::dailyKey($this->user()), 86400) > $limit) {
+                    $validator->errors()->add('message', "Podes enviar até {$limit} pedidos por dia. Volta a tentar amanhã.");
+                }
+            },
+        ];
+    }
+
+    public static function dailyKey(User $user): string
+    {
+        return 'daily-interests:'.$user->id;
     }
 
     /**

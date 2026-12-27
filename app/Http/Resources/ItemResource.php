@@ -26,6 +26,11 @@ class ItemResource extends JsonResource
             'district' => $this->district->toOption(),
             'locality' => $this->locality,
             'status' => $this->status->toOption(),
+            'review' => $this->review_status->toOption(),
+            'removal_reason' => $this->when(
+                $request->user() !== null && ($this->isOwnedBy($request->user()) || $request->user()->is_admin),
+                $this->removal_reason,
+            ),
             'published' => $this->created_at->diffForHumans(),
             'photos' => $this->whenLoaded('photos', fn (): array => $this->photos
                 ->map(fn (ItemPhoto $photo): array => ['id' => $photo->id, 'url' => $photo->url])

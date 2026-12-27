@@ -6,6 +6,7 @@ use App\Enums\Category;
 use App\Enums\Condition;
 use App\Enums\District;
 use App\Enums\ItemStatus;
+use App\Enums\ReviewStatus;
 use App\Models\Item;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -29,12 +30,23 @@ class ItemFactory extends Factory
             'district' => fake()->randomElement(District::cases()),
             'locality' => fake()->city(),
             'status' => ItemStatus::Available,
+            'review_status' => ReviewStatus::Approved,
         ];
     }
 
     public function reserved(): static
     {
         return $this->state(fn (): array => ['status' => ItemStatus::Reserved]);
+    }
+
+    public function pendingReview(): static
+    {
+        return $this->state(fn (): array => ['review_status' => ReviewStatus::Pending, 'review_note' => 'Primeiras doações da conta']);
+    }
+
+    public function removed(): static
+    {
+        return $this->state(fn (): array => ['review_status' => ReviewStatus::Removed, 'removal_reason' => 'Artigo proibido.', 'reviewed_at' => now()]);
     }
 
     public function donated(): static

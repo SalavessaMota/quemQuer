@@ -6,6 +6,8 @@ use App\Enums\Category;
 use App\Enums\Condition;
 use App\Enums\District;
 use App\Enums\InterestStatus;
+use App\Enums\ReportReason;
+use App\Enums\ReviewStatus;
 use App\Exceptions\UnreadablePhotoException;
 use App\Http\Requests\Items\ItemIndexRequest;
 use App\Http\Requests\Items\StoreItemRequest;
@@ -13,6 +15,9 @@ use App\Http\Requests\Items\UpdateItemRequest;
 use App\Http\Resources\ItemResource;
 use App\Models\Interest;
 use App\Models\Item;
+use App\Models\ItemPhoto;
+use App\Models\User;
+use App\Support\ListingScreener;
 use App\Support\PhotoSanitizer;
 use Closure;
 use Illuminate\Http\RedirectResponse;
@@ -37,7 +42,10 @@ class ItemController extends Controller
      */
     private array $written = [];
 
-    public function __construct(private readonly PhotoSanitizer $sanitizer) {}
+    public function __construct(
+        private readonly PhotoSanitizer $sanitizer,
+        private readonly ListingScreener $screener,
+    ) {}
 
     public function index(ItemIndexRequest $request): Response
     {
@@ -82,6 +90,9 @@ class ItemController extends Controller
         $user = $request->user();
         $isOwner = $item->isOwnedBy($user);
 
+        // Donations waiting for review or removed are only shown to the donor and moderators.
+        abort_unless($item->isPublic() || $isOwner || $user?->is_admin, 404);
+
         /** @var Interest|null $interest */
         $interest = $user && ! $isOwner
             ? $item->interests()->where('user_id', $user->id)->first()
@@ -90,6 +101,7 @@ class ItemController extends Controller
         return Inertia::render('items/Show', [
             'item' => ItemResource::make($item)->resolve(),
             'isOwner' => $isOwner,
+            'reportReasons' => ReportReason::options(),
             'interest' => $interest ? [
                 'id' => $interest->id,
                 'status' => $interest->status->toOption(),
@@ -106,16 +118,21 @@ class ItemController extends Controller
 
     public function store(StoreItemRequest $request): RedirectResponse
     {
-        $item = $this->transaction(function () use ($request): Item {
+        $review = $this->reviewFor($request->user(), $this->screenedText($request));
+
+        $item = $this->transaction(function () use ($request, $review): Item {
             /** @var Item $item */
-            $item = $request->user()->items()->create($request->safe()->except(['photos', 'rules']));
+            $item = $request->user()->items()->make($request->safe()->except(['photos', 'rules']));
+            $item->forceFill($review)->save();
 
             $this->storePhotos($item, $request->file('photos', []));
 
             return $item;
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'A tua doação foi publicada. Uma coisa a menos no lixo, uma compra a menos.']);
+        Inertia::flash('toast', $item->review_status === ReviewStatus::Approved
+            ? ['type' => 'success', 'message' => 'A tua doação foi publicada. Uma coisa a menos no lixo, uma compra a menos.']
+            : ['type' => 'info', 'message' => 'Recebemos a tua doação. Fica visível assim que a nossa equipa a rever.']);
 
         return to_route('items.show', $item);
     }
@@ -132,21 +149,53 @@ class ItemController extends Controller
 
     public function update(UpdateItemRequest $request, Item $item): RedirectResponse
     {
-        $removedPaths = $this->transaction(function () use ($request, $item): array {
-            $item->update($request->safe()->except(['photos', 'remove_photos']));
+        $newPhotos = $request->file('photos', []);
+
+        // A changed text is screened again; new photos and held or removed donations go back to review.
+        $flagged = $this->screener->flaggedTerms(...$this->screenedText($request));
+        $reason = match (true) {
+            $flagged !== [] => 'Termos a rever: '.implode(', ', $flagged),
+            $item->review_status !== ReviewStatus::Approved => 'Editada depois de retida ou removida',
+            $newPhotos !== [] && config('moderation.review_photo_changes') => 'Fotos novas',
+            default => null,
+        };
+
+        $removedPhotos = $this->transaction(function () use ($request, $item, $reason, $newPhotos): array {
+            $item->fill($request->safe()->except(['photos', 'remove_photos']));
+
+            $item->save();
+
+            if ($reason !== null && ! $request->user()->is_admin) {
+                // Written directly so it holds even if a moderator approved the donation a moment ago.
+                $item->newQuery()->whereKey($item->id)->update([
+                    'review_status' => ReviewStatus::Pending,
+                    'review_note' => $this->noteWith($item->review_note, $reason),
+                    'updated_at' => now(),
+                ]);
+                $item->refresh();
+            }
 
             $removed = $item->photos()->whereIn('id', $request->removedPhotoIds())->get();
             $item->photos()->whereIn('id', $removed->modelKeys())->delete();
 
-            $this->storePhotos($item, $request->file('photos', []));
+            $this->storePhotos($item, $newPhotos);
 
-            return $removed->pluck('path')->all();
+            if ($removed->isNotEmpty() || $newPhotos !== []) {
+                // Moderators compare this date to know the donation changed under them.
+                $item->touch();
+            }
+
+            return $removed->all();
         });
 
         // Old files only go once the change is committed.
-        Storage::disk('public')->delete($removedPaths);
+        foreach ($removedPhotos as $photo) {
+            Storage::disk($photo->diskName())->delete($photo->path);
+        }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Doação atualizada.']);
+        Inertia::flash('toast', $item->review_status === ReviewStatus::Approved
+            ? ['type' => 'success', 'message' => 'Doação atualizada.']
+            : ['type' => 'info', 'message' => 'Alterações guardadas. A doação fica visível assim que a nossa equipa a rever.']);
 
         return to_route('items.show', $item);
     }
@@ -160,6 +209,72 @@ class ItemController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Doação apagada.']);
 
         return to_route('items.mine');
+    }
+
+    /**
+     * Decide whether a new donation goes public or waits for a moderator.
+     *
+     * @param  list<string>  $texts
+     * @return array{review_status: ReviewStatus, review_note: string|null}
+     */
+    private function reviewFor(User $user, array $texts): array
+    {
+        if ($user->is_admin) {
+            return ['review_status' => ReviewStatus::Approved, 'review_note' => null];
+        }
+
+        $flagged = $this->screener->flaggedTerms(...$texts);
+
+        if ($flagged !== []) {
+            return ['review_status' => ReviewStatus::Pending, 'review_note' => 'Termos a rever: '.implode(', ', $flagged)];
+        }
+
+        // An account with a removed or held donation does not publish around it,
+        // and deleting that donation does not lift the restriction.
+        if ($user->isUnderReview()) {
+            return ['review_status' => ReviewStatus::Pending, 'review_note' => 'Conta em observação depois de uma remoção'];
+        }
+
+        if ($user->items()->whereIn('review_status', [ReviewStatus::Removed, ReviewStatus::Pending])->exists()) {
+            return ['review_status' => ReviewStatus::Pending, 'review_note' => 'Conta com doações removidas ou em revisão'];
+        }
+
+        // The first donations of an account are looked at before they go public.
+        $approved = $user->items()->where('review_status', ReviewStatus::Approved)->count();
+
+        if ($approved < config('moderation.review_first_items')) {
+            return ['review_status' => ReviewStatus::Pending, 'review_note' => 'Primeiras doações da conta'];
+        }
+
+        return ['review_status' => ReviewStatus::Approved, 'review_note' => null];
+    }
+
+    /**
+     * Add a reason to the moderator's note, keeping the newest ones when it gets long.
+     */
+    private function noteWith(?string $note, string $reason): string
+    {
+        $parts = array_values(array_unique([...array_filter(explode(' | ', (string) $note)), $reason]));
+
+        while (count($parts) > 1 && strlen(implode(' | ', $parts)) > 490) {
+            array_shift($parts);
+        }
+
+        return Str::limit(implode(' | ', $parts), 490, '');
+    }
+
+    /**
+     * Every free-text field the public can read.
+     *
+     * @return list<string>
+     */
+    private function screenedText(StoreItemRequest|UpdateItemRequest $request): array
+    {
+        return [
+            (string) $request->validated('title'),
+            (string) $request->validated('description'),
+            (string) $request->validated('locality'),
+        ];
     }
 
     /**
@@ -202,7 +317,7 @@ class ItemController extends Controller
             // Tracked before writing so a partial file is cleaned up too.
             $this->written[] = $path;
 
-            if (! Storage::disk('public')->put($path, $photo['contents'])) {
+            if (! Storage::disk(ItemPhoto::PUBLIC_DISK)->put($path, $photo['contents'])) {
                 throw new RuntimeException("Unable to store photo [{$path}].");
             }
 

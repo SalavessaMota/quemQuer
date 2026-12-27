@@ -2,14 +2,16 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import ContactDetails from '@/components/ContactDetails.vue';
+import ReportDialog from '@/components/ReportDialog.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { destroy, update } from '@/routes/interests';
 import { index as itemsIndex, show } from '@/routes/items';
-import type { ReceivedInterest, SentInterest } from '@/types';
+import type { Option, ReceivedInterest, SentInterest } from '@/types';
 
 defineProps<{
     received: ReceivedInterest[];
     sent: SentInterest[];
+    reportReasons: Option[];
 }>();
 
 const responding = ref<number | null>(null);
@@ -74,7 +76,7 @@ const cancel = (id: number) => {
                                 }}</strong>
                                 <span class="text-ink/65">quer</span>
                                 <Link
-                                    :href="show(interest.item.id)"
+                                    :href="show(interest.item.id!)"
                                     class="rounded font-bold text-brand-800 hover:underline"
                                     >{{ interest.item.title }}</Link
                                 >
@@ -119,6 +121,15 @@ const cancel = (id: number) => {
                         :contact="interest.contact"
                         class="mt-4"
                     />
+
+                    <div class="mt-4 text-right">
+                        <ReportDialog
+                            type="user"
+                            :id="interest.party_id"
+                            :reasons="reportReasons"
+                            label="Denunciar esta pessoa"
+                        />
+                    </div>
                 </li>
             </ul>
             <p
@@ -153,15 +164,21 @@ const cancel = (id: number) => {
                         <div class="min-w-0 flex-1">
                             <p class="flex flex-wrap items-center gap-2">
                                 <Link
+                                    v-if="interest.item.id !== null"
                                     :href="show(interest.item.id)"
                                     class="rounded font-bold text-brand-800 hover:underline"
                                     >{{ interest.item.title }}</Link
                                 >
+                                <span v-else class="font-bold text-ink/70">{{
+                                    interest.item.title
+                                }}</span>
                                 <StatusBadge :status="interest.status" />
                             </p>
                             <p class="mt-0.5 text-sm text-ink/65">
-                                Doado por {{ interest.donor }} · pedido
-                                {{ interest.created }}
+                                <template v-if="interest.donor"
+                                    >Doado por {{ interest.donor }} ·
+                                </template>
+                                pedido {{ interest.created }}
                             </p>
                         </div>
                     </div>
@@ -181,6 +198,15 @@ const cancel = (id: number) => {
                         :contact="interest.contact"
                         class="mt-4"
                     />
+
+                    <div class="mt-4 text-right">
+                        <ReportDialog
+                            type="user"
+                            :id="interest.party_id"
+                            :reasons="reportReasons"
+                            label="Denunciar o doador"
+                        />
+                    </div>
                 </li>
             </ul>
             <div

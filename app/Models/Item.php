@@ -6,6 +6,7 @@ use App\Enums\Category;
 use App\Enums\Condition;
 use App\Enums\District;
 use App\Enums\ItemStatus;
+use App\Enums\ReviewStatus;
 use Database\Factories\ItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,6 +27,10 @@ use Illuminate\Support\Facades\Storage;
  * @property District $district
  * @property string|null $locality
  * @property ItemStatus $status
+ * @property ReviewStatus $review_status
+ * @property string|null $review_note
+ * @property string|null $removal_reason
+ * @property Carbon|null $reviewed_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
@@ -47,6 +52,8 @@ class Item extends Model
             'condition' => Condition::class,
             'district' => District::class,
             'status' => ItemStatus::class,
+            'review_status' => ReviewStatus::class,
+            'reviewed_at' => 'datetime',
         ];
     }
 
@@ -86,9 +93,23 @@ class Item extends Model
 
     public function deleteWithPhotos(): void
     {
-        Storage::disk('public')->deleteDirectory($this->photoDirectory());
+        Storage::disk(ItemPhoto::PUBLIC_DISK)->deleteDirectory($this->photoDirectory());
+        Storage::disk(ItemPhoto::PRIVATE_DISK)->deleteDirectory($this->photoDirectory());
 
         $this->delete();
+    }
+
+    /**
+     * Take the photos off the public web, for removed donations and suspended accounts.
+     */
+    public function hidePhotos(): void
+    {
+        $this->photos->each->moveTo(ItemPhoto::PRIVATE_DISK);
+    }
+
+    public function publishPhotos(): void
+    {
+        $this->photos->each->moveTo(ItemPhoto::PUBLIC_DISK);
     }
 
     /**
@@ -98,7 +119,18 @@ class Item extends Model
      */
     public function scopeListed(Builder $query): void
     {
-        $query->where('status', '!=', ItemStatus::Donated);
+        $query
+            ->where('status', '!=', ItemStatus::Donated)
+            ->where('review_status', ReviewStatus::Approved)
+            ->whereRelation('user', 'suspended_at', null);
+    }
+
+    /**
+     * Whether people other than the donor and the moderators can see it.
+     */
+    public function isPublic(): bool
+    {
+        return $this->review_status === ReviewStatus::Approved && ! $this->user->isSuspended();
     }
 
     /**

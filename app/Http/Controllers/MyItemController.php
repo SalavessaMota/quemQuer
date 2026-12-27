@@ -19,7 +19,9 @@ class MyItemController extends Controller
     {
         $items = $request->user()->items()
             ->with('photos')
-            ->withCount(['interests as pending_interests_count' => fn (Builder $query) => $query->where('status', InterestStatus::Pending)])
+            ->withCount(['interests as pending_interests_count' => fn (Builder $query) => $query
+                ->where('status', InterestStatus::Pending)
+                ->whereRelation('user', 'suspended_at', null)])
             ->latest()
             ->get();
 

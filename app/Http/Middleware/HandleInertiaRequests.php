@@ -3,7 +3,11 @@
 namespace App\Http\Middleware;
 
 use App\Enums\InterestStatus;
+use App\Enums\ReportStatus;
+use App\Enums\ReviewStatus;
 use App\Models\Interest;
+use App\Models\Item;
+use App\Models\Report;
 use App\Rules\Turnstile;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -45,8 +49,14 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'pendingInterests' => fn (): int => $request->user()
-                ? Interest::query()->receivedBy($request->user())->where('status', InterestStatus::Pending)->count()
+                ? Interest::query()->receivedBy($request->user())->where('status', InterestStatus::Pending)
+                    ->whereRelation('user', 'suspended_at', null)->count()
                 : 0,
+            // Open cases, only counted for moderators.
+            'moderationQueue' => fn (): ?int => $request->user()?->is_admin
+                ? Item::query()->where('review_status', ReviewStatus::Pending)->count()
+                    + Report::query()->where('status', ReportStatus::Open)->count()
+                : null,
             'turnstileSiteKey' => Turnstile::enabled() ? config('services.turnstile.site_key') : null,
         ];
     }
