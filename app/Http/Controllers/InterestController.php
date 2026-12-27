@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Enums\InterestStatus;
 use App\Enums\ItemStatus;
+use App\Enums\ReportReason;
+use App\Enums\ReviewStatus;
 use App\Http\Requests\Interests\StoreInterestRequest;
 use App\Http\Requests\Interests\UpdateInterestRequest;
 use App\Models\Interest;
@@ -20,31 +22,43 @@ class InterestController extends Controller
     {
         $user = $request->user();
 
+        // Requests from accounts suspended since are left out.
         $received = Interest::query()
             ->receivedBy($user)
+            ->whereRelation('user', 'suspended_at', null)
             ->with(['item.photos', 'user'])
             ->latest()
             ->get()
             ->map(fn (Interest $interest): array => [
-                ...$this->summary($interest),
+                // The donor can always open their own donation, whatever its state.
+                ...$this->summary($interest, linked: true),
                 'requester' => $interest->user->firstName(),
-                // The requester's contact is only revealed once the donor accepts.
-                'contact' => $interest->status === InterestStatus::Accepted ? $interest->user->contact() : null,
+                'party_id' => $interest->user_id,
+                // The requester's contact is only revealed once the donor accepts, and not over a removed donation.
+                'contact' => $interest->status === InterestStatus::Accepted && $interest->item->review_status !== ReviewStatus::Removed
+                    ? $interest->user->contact()
+                    : null,
             ]);
 
         $sent = $user->interests()
             ->with(['item.photos', 'item.user'])
             ->latest()
             ->get()
-            ->map(fn (Interest $interest): array => [
-                ...$this->summary($interest),
-                'donor' => $interest->item->user->firstName(),
-                'contact' => $interest->status === InterestStatus::Accepted ? $interest->item->user->contact() : null,
-            ]);
+            ->map(function (Interest $interest): array {
+                $shown = ! self::isMaskedFor($interest);
+
+                return [
+                    ...$this->summary($interest, $shown, linked: $interest->item->isPublic()),
+                    'donor' => $shown ? $interest->item->user->firstName() : null,
+                    'party_id' => $interest->item->user_id,
+                    'contact' => $shown && $interest->status === InterestStatus::Accepted ? $interest->item->user->contact() : null,
+                ];
+            });
 
         return Inertia::render('interests/Index', [
             'received' => $received->all(),
             'sent' => $sent->all(),
+            'reportReasons' => ReportReason::options(),
         ]);
     }
 
@@ -63,6 +77,13 @@ class InterestController extends Controller
     public function update(UpdateInterestRequest $request, Interest $interest): RedirectResponse
     {
         $status = InterestStatus::from($request->validated('status'));
+
+        // Contacts are never exchanged over a donation that is not public or with a suspended account.
+        if ($status === InterestStatus::Accepted && (! $interest->item->isPublic() || $interest->user->isSuspended())) {
+            Inertia::flash('toast', ['type' => 'warning', 'message' => 'Este pedido já não pode ser aceite.']);
+
+            return back();
+        }
 
         // A request is answered once; the condition also covers two simultaneous answers.
         $answered = Interest::query()
@@ -108,9 +129,27 @@ class InterestController extends Controller
     }
 
     /**
+     * Whether the requester should see nothing of the donation any more.
+     *
+     * A removed donation or a suspended donor is always hidden. A donation that is only
+     * waiting for review stays visible to someone whose request was already accepted,
+     * so a handover that is under way is not cut off.
+     */
+    public static function isMaskedFor(Interest $interest): bool
+    {
+        $item = $interest->item;
+
+        if ($item->review_status === ReviewStatus::Removed || $item->user->isSuspended()) {
+            return true;
+        }
+
+        return ! $item->isPublic() && $interest->status !== InterestStatus::Accepted;
+    }
+
+    /**
      * @return array<string, mixed>
      */
-    private function summary(Interest $interest): array
+    private function summary(Interest $interest, bool $available = true, bool $linked = true): array
     {
         return [
             'id' => $interest->id,
@@ -118,9 +157,10 @@ class InterestController extends Controller
             'status' => $interest->status->toOption(),
             'created' => $interest->created_at->diffForHumans(),
             'item' => [
-                'id' => $interest->item->id,
-                'title' => $interest->item->title,
-                'photo' => $interest->item->photos->first()?->url,
+                // No link when the viewer could not open the donation's page.
+                'id' => $available && $linked ? $interest->item->id : null,
+                'title' => $available ? $interest->item->title : 'Doação indisponível',
+                'photo' => $available ? $interest->item->photos->first()?->url : null,
                 'status' => $interest->item->status->toOption(),
             ],
         ];

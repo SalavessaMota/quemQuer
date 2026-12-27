@@ -57,6 +57,11 @@ const missing = '[por indicar]';
                 aos pedidos.
             </li>
             <li>
+                <strong>Denúncias e moderação:</strong> o motivo e os detalhes
+                das denúncias que fazes, e o motivo quando uma doação tua é
+                removida ou a conta suspensa.
+            </li>
+            <li>
                 <strong>Datas:</strong> quando criaste a conta, publicaste cada
                 doação e enviaste ou respondeste a cada pedido.
             </li>
@@ -96,6 +101,11 @@ const missing = '[por indicar]';
                 primeiro nome e a tua mensagem.
             </li>
             <li>
+                <strong>A equipa de moderação:</strong> vê o nome e o email da
+                conta quando analisa uma doação em revisão ou uma denúncia. Quem
+                é denunciado não fica a saber quem fez a denúncia.
+            </li>
+            <li>
                 <strong>Só depois de um pedido ser aceite:</strong> o teu nome
                 completo, email e telefone, e apenas para a outra pessoa desse
                 pedido.
@@ -128,13 +138,26 @@ const missing = '[por indicar]';
             </li>
             <li>
                 Se apagares a conta, as tuas doações, fotos e pedidos são
-                apagados de imediato.
+                apagados de imediato. Ficam as denúncias que outras pessoas
+                fizeram sobre ti e o registo das ações da moderação, sem os teus
+                contactos.
             </li>
             <li>
                 A sessão expira ao fim de {{ sessionMinutes }} minutos sem
                 atividade, a não ser que escolhas "Manter sessão iniciada" ao
                 entrar. Nesse caso ficas com a sessão iniciada nesse navegador
                 até saíres, no máximo {{ rememberDays }} dias.
+            </li>
+            <li>
+                Se uma conta suspensa for apagada, guardamos uma impressão
+                digital do email (não o email) para impedir um novo registo com
+                ele. Fica guardada até pedires que a apaguemos, pelo contacto
+                acima.
+            </li>
+            <li>
+                As fotos de uma doação removida pela moderação deixam de estar
+                públicas e ficam guardadas até a doação ou a conta serem
+                apagadas.
             </li>
             <li>
                 Registos técnicos e cópias de segurança: [prazos por indicar].

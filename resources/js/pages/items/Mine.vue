@@ -3,6 +3,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { Inbox, Pencil, Plus, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
 import CategoryIcon from '@/components/CategoryIcon.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -115,6 +116,19 @@ const confirmDelete = () => {
                             {{ item.category.label }} ·
                             {{ item.district.label }} · {{ item.published }}
                         </p>
+                        <p
+                            v-if="item.review.value !== 'aprovado'"
+                            class="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-ink/80"
+                        >
+                            <StatusBadge :status="item.review" />
+                            <span v-if="item.review.value === 'em-revisao'"
+                                >Fica visível depois de revista pela nossa
+                                equipa.</span
+                            >
+                            <span v-else-if="item.removal_reason"
+                                >Motivo: {{ item.removal_reason }}</span
+                            >
+                        </p>
                         <Link
                             v-if="item.pending_interests"
                             :href="interestsIndex()"
@@ -132,7 +146,10 @@ const confirmDelete = () => {
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <label class="flex-1 sm:flex-none">
+                    <label
+                        v-if="item.review.value !== 'removido'"
+                        class="flex-1 sm:flex-none"
+                    >
                         <span class="sr-only">Estado de {{ item.title }}</span>
                         <select
                             class="field cursor-pointer py-2 text-sm font-semibold sm:w-36"

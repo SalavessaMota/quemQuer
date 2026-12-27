@@ -19,10 +19,23 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // These accounts share a known password, so they must never exist on a real site.
+        if (app()->isProduction()) {
+            $this->command?->error('The demo data is not seeded in production. Use app:make-admin for a moderator.');
+
+            return;
+        }
+
         $maria = User::factory()->create([
             'name' => 'Maria Santos',
             'email' => 'maria@example.com',
             'phone' => '912 345 678',
+        ]);
+
+        User::factory()->create([
+            'name' => 'Moderação',
+            'email' => 'admin@example.com',
+            'is_admin' => true,
         ]);
 
         $joao = User::factory()->create([

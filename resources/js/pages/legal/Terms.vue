@@ -90,8 +90,11 @@ const missing = '[por indicar]';
         <p>
             Podemos remover anúncios e suspender ou encerrar contas que não
             cumpram estes termos ou a lei. Quando o fizermos, dizemos-te porquê,
-            a não ser que a lei nos impeça. Se vires conteúdo ilegal, avisa-nos
-            pelo contacto indicado acima.
+            a não ser que a lei nos impeça. As primeiras doações de cada conta,
+            e as que o nosso filtro automático de palavras assinalar, são vistas
+            por uma pessoa da equipa antes de ficarem públicas. Se vires
+            conteúdo ilegal, usa o botão de denúncia ou o contacto indicado
+            acima.
         </p>
 
         <h2>8. Responsabilidade</h2>

@@ -6,9 +6,13 @@ use App\Enums\Category;
 use App\Enums\Condition;
 use App\Enums\District;
 use App\Models\Item;
+use App\Models\User;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreItemRequest extends FormRequest
 {
@@ -23,6 +27,32 @@ class StoreItemRequest extends FormRequest
             'photos.*' => self::photoRules(),
             'rules' => ['accepted'],
         ];
+    }
+
+    /**
+     * @return list<Closure(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                // Only a donation that is otherwise valid uses up one of the day's slots.
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $limit = (int) config('moderation.daily_items');
+
+                if (RateLimiter::hit(self::dailyKey($this->user()), 86400) > $limit) {
+                    $validator->errors()->add('limit', "Podes publicar até {$limit} doações por dia. Volta a tentar amanhã.");
+                }
+            },
+        ];
+    }
+
+    public static function dailyKey(User $user): string
+    {
+        return 'daily-items:'.$user->id;
     }
 
     /**

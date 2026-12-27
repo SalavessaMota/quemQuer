@@ -12,6 +12,9 @@ const styles: Record<string, string> = {
     pendente: 'bg-amber-100 text-amber-900',
     aceite: 'bg-brand-100 text-brand-900',
     recusado: 'bg-ink/10 text-ink/75',
+    aprovado: 'bg-brand-100 text-brand-900',
+    'em-revisao': 'bg-amber-100 text-amber-900',
+    removido: 'bg-red-100 text-red-900',
 };
 </script>
 

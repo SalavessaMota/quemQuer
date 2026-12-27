@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\BlockedEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,6 +53,11 @@ class ProfileController extends Controller
         $user = $request->user();
 
         Auth::logout();
+
+        // A suspension is not lifted by deleting the account and registering again.
+        if ($user->isSuspended()) {
+            BlockedEmail::block($user->email);
+        }
 
         // Photo files are not covered by the database cascade.
         $user->items->each->deleteWithPhotos();

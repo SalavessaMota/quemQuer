@@ -1,10 +1,14 @@
 <?php
 
+use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InterestController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\ItemPhotoController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\MyItemController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SuspendedAccountController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -15,6 +19,11 @@ Route::inertia('sobre', 'About')->name('about');
 Route::get('regras', [LegalController::class, 'rules'])->name('legal.rules');
 Route::get('termos', [LegalController::class, 'terms'])->name('legal.terms');
 Route::get('privacidade', [LegalController::class, 'privacy'])->name('legal.privacy');
+
+Route::middleware('auth')->group(function () {
+    Route::get('conta-suspensa', SuspendedAccountController::class)->name('account.suspended');
+    Route::get('fotos/{photo}', [ItemPhotoController::class, 'show'])->name('items.photos.show');
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('doar', [ItemController::class, 'create'])->name('items.create');
@@ -38,8 +47,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::patch('pedidos/{interest}', [InterestController::class, 'update'])->name('interests.update')->missing($requestGone);
     Route::delete('pedidos/{interest}', [InterestController::class, 'destroy'])->name('interests.destroy')->missing($requestGone);
+
+    Route::post('denuncias', [ReportController::class, 'store'])->middleware('throttle:10,1,reports')->name('reports.store');
+});
+
+Route::middleware(['auth', 'verified', 'can:moderate'])->prefix('moderacao')->name('admin.')->group(function () {
+    Route::get('/', [ModerationController::class, 'index'])->name('index');
+    Route::patch('doacoes/{item}/aprovar', [ModerationController::class, 'approve'])->name('items.approve');
+    Route::patch('doacoes/{item}/remover', [ModerationController::class, 'remove'])->name('items.remove');
+    Route::patch('denuncias/{report}', [ModerationController::class, 'resolveReport'])->name('reports.resolve');
+    Route::patch('contas/{user}/suspender', [ModerationController::class, 'suspend'])->name('users.suspend');
+    Route::patch('contas/{user}/reativar', [ModerationController::class, 'reinstate'])->name('users.reinstate');
 });
 
 Route::get('doacoes/{item}', [ItemController::class, 'show'])->name('items.show');
 
 require __DIR__.'/settings.php';
+
+// Unknown addresses go through the web middleware, so the error page has the site layout.
+Route::fallback(fn () => abort(404));

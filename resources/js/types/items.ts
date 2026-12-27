@@ -21,6 +21,8 @@ export type Item = {
     district: Option;
     locality: string | null;
     status: Option;
+    review: Option;
+    removal_reason?: string | null;
     published: string;
     photos?: ItemPhoto[];
     donor?: { id: number; name: string };
@@ -48,21 +50,57 @@ export type InterestSummary = {
     status: Option;
     created: string;
     item: {
-        id: number;
+        id: number | null;
         title: string;
         photo: string | null;
         status: Option;
     };
     contact: Contact | null;
+    party_id: number;
 };
 
 export type ReceivedInterest = InterestSummary & { requester: string };
 
-export type SentInterest = InterestSummary & { donor: string };
+export type SentInterest = InterestSummary & { donor: string | null };
 
 export type Operator = {
     name: string | null;
     tax_id: string | null;
     address: string | null;
     email: string | null;
+};
+
+export type AccountSummary = {
+    id: number;
+    name: string;
+    email: string;
+    is_admin: boolean;
+    suspended: boolean;
+};
+
+export type ModerationItem = {
+    id: number;
+    title: string;
+    photo: string | null;
+    review: Option;
+    donor: AccountSummary;
+};
+
+export type PendingItem = ModerationItem & {
+    description: string;
+    locality: string | null;
+    note: string | null;
+    previous_removal: string | null;
+    created: string;
+    version: string;
+};
+
+export type OpenReport = {
+    id: number;
+    reason: string;
+    details: string | null;
+    created: string;
+    reporter: AccountSummary;
+    item: ModerationItem | null;
+    user: AccountSummary | null;
 };
