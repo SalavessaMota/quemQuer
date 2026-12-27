@@ -48,8 +48,8 @@ Donors publish an item with photos; anyone interested sends a request; contact d
 Requirements: PHP 8.4 or later with the `gd` and `exif` extensions, Composer, and Node 22 or later.
 
 ```sh
-git clone https://github.com/SalavessaMota/quemquer.git
-cd quemquer
+git clone https://github.com/SalavessaMota/quemQuer.git
+cd quemQuer
 composer setup
 php artisan migrate:fresh --seed
 composer dev
@@ -89,4 +89,4 @@ Quem Quer? started as letsDonate, a CS50 final project written in Python with Fl
 
 Nuno Salavessa Mota - [LinkedIn](https://www.linkedin.com/in/nuno-salavessa-mota-160021254/) - nunosalavessa@hotmail.com
 
-Project link: [https://github.com/SalavessaMota/quemquer](https://github.com/SalavessaMota/quemquer)
+Project link: [https://github.com/SalavessaMota/quemQuer](https://github.com/SalavessaMota/quemQuer)
