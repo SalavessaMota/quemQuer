@@ -10,11 +10,14 @@ use App\Http\Controllers\LegalController;
 use App\Http\Controllers\MyItemController;
 use App\Http\Controllers\RatingController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SuspendedAccountController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+Route::get('robots.txt', [SeoController::class, 'robots'])->name('robots');
 Route::get('doacoes', [ItemController::class, 'index'])->name('items.index');
 Route::inertia('sobre', 'About')->name('about');
 

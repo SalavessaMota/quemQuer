@@ -45,7 +45,7 @@ test('the donor is emailed when a moderator removes the donation', function () {
 
 test('a removal is emailed even to someone who turned the other emails off', function () {
     $donor = User::factory()->create(['email_notifications' => false]);
-    $item = Item::factory()->for($donor)->create(['removal_reason' => 'Artigo proibido.']);
+    $item = Item::factory()->for($donor)->removed()->create();
 
     PlatformMail::deliver($donor, new DonationRemovedMail($item));
     PlatformMail::deliver(User::factory()->unverified()->create(), new DonationRemovedMail($item));

@@ -4,6 +4,7 @@ import { ImagePlus, X } from '@lucide/vue';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Spinner } from '@/components/ui/spinner';
+import { downscalePhoto } from '@/lib/photos';
 import { store, update } from '@/routes/items';
 import { rules } from '@/routes/legal';
 import type { Item, Option } from '@/types';
@@ -57,14 +58,31 @@ const clearPhotoErrors = () => {
     }
 };
 
+// Batches of photos still being shrunk; the form is not sent until they are in.
+const preparing = ref(0);
+let queue: Promise<void> = Promise.resolve();
+
 const addPhotos = (event: Event) => {
     const input = event.target as HTMLInputElement;
-    const room = props.maxPhotos - photoCount.value;
+    const picked = Array.from(input.files ?? []);
 
-    for (const file of Array.from(input.files ?? []).slice(0, room)) {
-        form.photos.push(file);
-        previews.value.push(URL.createObjectURL(file));
-    }
+    preparing.value++;
+
+    // One photo at a time and one batch after the other: it keeps the order and the memory use low.
+    queue = queue
+        .then(async () => {
+            for (const original of picked) {
+                if (!canAddPhotos.value) {
+                    break;
+                }
+
+                const file = await downscalePhoto(original);
+
+                form.photos.push(file);
+                previews.value.push(URL.createObjectURL(file));
+            }
+        })
+        .finally(() => preparing.value--);
 
     // Lets the same file be picked again after it was removed.
     input.value = '';
@@ -86,6 +104,10 @@ const removeSavedPhoto = (id: number) => {
 onBeforeUnmount(() => previews.value.forEach(URL.revokeObjectURL));
 
 const submit = () => {
+    if (preparing.value > 0) {
+        return;
+    }
+
     form.post(props.item ? update(props.item.id).url : store().url);
 };
 </script>
@@ -311,10 +333,10 @@ const submit = () => {
         <div class="flex flex-wrap items-center gap-4 pt-2">
             <button
                 class="btn btn-primary px-6 py-3 text-base"
-                :disabled="form.processing"
+                :disabled="form.processing || preparing > 0"
                 data-test="save-item-button"
             >
-                <Spinner v-if="form.processing" />
+                <Spinner v-if="form.processing || preparing > 0" />
                 {{ item ? 'Guardar alterações' : 'Publicar doação' }}
             </button>
             <p

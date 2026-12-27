@@ -2,7 +2,9 @@
 
 namespace Tests;
 
+use App\Models\ItemPhoto;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Fortify\Features;
 
 abstract class TestCase extends BaseTestCase
@@ -13,6 +15,10 @@ abstract class TestCase extends BaseTestCase
 
         // Pages render without a built Vite manifest, so the suite needs no Node build.
         $this->withoutVite();
+
+        // Tests never touch the real photo folders: deleting a donation removes its whole directory.
+        Storage::fake(ItemPhoto::PUBLIC_DISK);
+        Storage::fake(ItemPhoto::PRIVATE_DISK);
     }
 
     protected function skipUnlessFortifyHas(string $feature, ?string $message = null): void
