@@ -115,7 +115,7 @@ class ItemController extends Controller
             return $item;
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'A tua doação foi publicada.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'A tua doação foi publicada. Uma coisa a menos no lixo, uma compra a menos.']);
 
         return to_route('items.show', $item);
     }

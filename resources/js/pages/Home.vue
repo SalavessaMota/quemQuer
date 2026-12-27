@@ -330,8 +330,9 @@ const steps = [
                     Tens algo parado em casa?
                 </h2>
                 <p class="mt-4 text-lg leading-relaxed text-white/80">
-                    O casaco no fundo do armário pode aquecer alguém este
-                    inverno. Publica-o hoje e alguém perto de ti vai agradecer.
+                    Compramos mais do que usamos. O que sobra em tua casa faz
+                    falta noutra: publica-o hoje e alguém perto de ti vai
+                    agradecer.
                 </p>
                 <div class="mt-8 flex flex-wrap gap-3">
                     <Link

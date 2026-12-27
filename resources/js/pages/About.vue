@@ -48,6 +48,10 @@ const name = computed(() => page.props.name);
                 desperdices, doa. A tua generosidade pode transformar a vida de
                 alguém.
             </p>
+            <p>
+                Cada coisa que passa de mãos é uma coisa que não foi preciso
+                produzir de novo.
+            </p>
         </div>
 
         <Link :href="itemsIndex()" class="btn btn-primary mt-10 px-6 py-3">
