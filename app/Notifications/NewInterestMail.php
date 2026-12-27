@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\InterestStatus;
 use App\Models\Interest;
 
 class NewInterestMail extends PlatformMail
@@ -25,6 +26,11 @@ class NewInterestMail extends PlatformMail
             $this->interest->user->firstName().' enviou um pedido para «'.$this->interest->item->title.'».',
             'Vê a mensagem e responde na página dos teus pedidos. Os contactos só são partilhados se aceitares.',
         ];
+    }
+
+    protected function stillApplies(): bool
+    {
+        return $this->interest->status === InterestStatus::Pending && $this->interest->item->isPublic();
     }
 
     protected function actionText(): string

@@ -3,16 +3,29 @@
 namespace App\Notifications;
 
 use App\Models\User;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Throwable;
 
 /**
  * Base for the emails the platform sends about donations and requests.
- * They share one Outlook-safe layout in resources/views/mail.
+ * They share one Outlook-safe layout in resources/views/mail and are sent from the queue,
+ * so a slow mail server does not hold up the page.
  */
-abstract class PlatformMail extends Notification
+abstract class PlatformMail extends Notification implements ShouldQueue
 {
+    use Queueable;
+
+    // The donation or request may be deleted before the email goes out.
+    public bool $deleteWhenMissingModels = true;
+
+    public int $tries = 3;
+
+    /** @var list<int> */
+    public array $backoff = [60, 600];
+
     /** Whether the person can turn this email off in the profile. */
     protected bool $optional = true;
 
@@ -30,11 +43,17 @@ abstract class PlatformMail extends Notification
     abstract protected function actionUrl(): string;
 
     /**
-     * Send to someone who can receive the email and, when it is optional, wants it. A mail failure never breaks the request.
+     * Whether what the email says is still true when it leaves the queue.
+     */
+    abstract protected function stillApplies(): bool;
+
+    /**
+     * Queue the email for someone who can receive it and, when it is optional, wants it.
+     * A failure to queue it never breaks the request.
      */
     public static function deliver(User $user, self $mail): void
     {
-        if (($mail->optional && ! $user->email_notifications) || ! $user->hasVerifiedEmail() || $user->isSuspended()) {
+        if (! $mail->wantedBy($user)) {
             return;
         }
 
@@ -43,6 +62,19 @@ abstract class PlatformMail extends Notification
         } catch (Throwable $exception) {
             report($exception);
         }
+    }
+
+    private function wantedBy(User $user): bool
+    {
+        return (! $this->optional || $user->email_notifications) && $user->hasVerifiedEmail() && ! $user->isSuspended();
+    }
+
+    /**
+     * Checked again when the email leaves the queue, which may be much later.
+     */
+    public function shouldSend(object $notifiable, string $channel): bool
+    {
+        return $notifiable instanceof User && $this->wantedBy($notifiable) && $this->stillApplies();
     }
 
     /**

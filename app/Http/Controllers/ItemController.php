@@ -114,7 +114,27 @@ class ItemController extends Controller
                     ? $item->user->contact()
                     : null,
             ] : null,
-        ]);
+        ])->withViewData('meta', $this->socialMeta($item));
+    }
+
+    /**
+     * What a link to the donation shows when it is shared. A donation that is not public is kept out of search engines.
+     *
+     * @return array<string, mixed>
+     */
+    private function socialMeta(Item $item): array
+    {
+        if (! $item->isPublic()) {
+            return ['noindex' => true];
+        }
+
+        $photo = $item->photos->first();
+
+        return [
+            'title' => $item->title.' · '.config('app.name'),
+            'description' => Str::limit(Str::squish($item->description), 160),
+            ...($photo ? ['image' => url($photo->url)] : []),
+        ];
     }
 
     public function create(): Response

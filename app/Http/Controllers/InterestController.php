@@ -129,7 +129,7 @@ class InterestController extends Controller
         }
 
         if ($status === InterestStatus::Accepted) {
-            PlatformMail::deliver($interest->user, new InterestAcceptedMail($interest));
+            PlatformMail::deliver($interest->user, new InterestAcceptedMail($interest->refresh()));
         }
 
         Inertia::flash('toast', [

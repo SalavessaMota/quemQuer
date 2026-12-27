@@ -2,6 +2,8 @@
 
 namespace App\Notifications;
 
+use App\Enums\InterestStatus;
+use App\Http\Controllers\InterestController;
 use App\Models\Interest;
 
 class InterestAcceptedMail extends PlatformMail
@@ -25,6 +27,11 @@ class InterestAcceptedMail extends PlatformMail
             'O contacto do doador já está visível na página dos teus pedidos. Combina com ele o dia e o local do levantamento.',
             'És tu que vais buscar o item. Nunca pagues nada, nem portes nem reservas.',
         ];
+    }
+
+    protected function stillApplies(): bool
+    {
+        return $this->interest->status === InterestStatus::Accepted && ! InterestController::isMaskedFor($this->interest);
     }
 
     protected function actionText(): string

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\VerifyTurnstile;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,6 +20,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // First in the list, so maintenance and oversized-upload answers carry the headers too.
+        $middleware->prepend(SecurityHeaders::class);
+
+        // Only the host of APP_URL and its subdomains is answered outside local and tests.
+        $middleware->trustHosts();
+
         $middleware->web(append: [
             EnsureAccountIsActive::class,
             HandleInertiaRequests::class,

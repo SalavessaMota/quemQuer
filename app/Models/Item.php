@@ -153,12 +153,14 @@ class Item extends Model
 
         $query
             ->when($term !== '', function (Builder $query) use ($term): void {
-                // An explicit escape character behaves the same on SQLite and MySQL.
+                // An explicit escape character behaves the same on every database.
                 $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
+                // PostgreSQL's LIKE is case-sensitive, unlike SQLite's and MySQL's.
+                $operator = $query->getModel()->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
 
                 $query->where(fn (Builder $query) => $query
-                    ->whereRaw("title like ? escape '!'", [$like])
-                    ->orWhereRaw("description like ? escape '!'", [$like]));
+                    ->whereRaw("title {$operator} ? escape '!'", [$like])
+                    ->orWhereRaw("description {$operator} ? escape '!'", [$like]));
             })
             ->when($filters['categoria'] ?? [], fn (Builder $query, array $values) => $query->whereIn('category', $values))
             ->when($filters['estado'] ?? [], fn (Builder $query, array $values) => $query->whereIn('condition', $values))
