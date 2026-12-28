@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm, usePoll } from '@inertiajs/vue3';
-import { ArrowLeft, Phone } from '@lucide/vue';
+import { ArrowDown, ArrowLeft, Phone } from '@lucide/vue';
 import { nextTick, onMounted, ref, watch } from 'vue';
 import BlockDialog from '@/components/BlockDialog.vue';
 import InputError from '@/components/InputError.vue';
@@ -38,11 +38,26 @@ const thread = ref<HTMLElement | null>(null);
 const box = ref<HTMLTextAreaElement | null>(null);
 const sharing = ref(false);
 
+// Messages that were there when the page opened do not animate in; later ones do.
+const initial = new Set(props.messages.map((message) => message.id));
+
+// A message being sent is shown at once, lighter, until the server answers.
+const pending = ref<{ key: number; body: string }[]>([]);
+let lastKey = 0;
+
+// Something arrived while older messages were being read.
+const unseenBelow = ref(false);
+
+// The last message did not reach the server and no reason came back.
+const sendFailed = ref(false);
+
 const toBottom = () => {
     nextTick(() => {
         if (thread.value) {
             thread.value.scrollTop = thread.value.scrollHeight;
         }
+
+        unseenBelow.value = false;
     });
 };
 
@@ -60,10 +75,37 @@ watch(
     () => {
         if (nearBottom() || props.messages.at(-1)?.mine) {
             toBottom();
+        } else {
+            unseenBelow.value = true;
         }
     },
     { flush: 'pre' },
 );
+
+const onThreadScroll = () => {
+    if (unseenBelow.value && nearBottom()) {
+        unseenBelow.value = false;
+    }
+};
+
+// The box grows with the text, up to the height its max-height allows.
+const fitBox = () => {
+    nextTick(() => {
+        const element = box.value;
+
+        if (!element) {
+            return;
+        }
+
+        element.style.height = 'auto';
+
+        if (form.body !== '') {
+            element.style.height = `${element.scrollHeight + element.offsetHeight - element.clientHeight}px`;
+        }
+    });
+};
+
+watch(() => form.body, fitBox);
 
 // New messages arrive without reloading the page. A hidden tab does not ask,
 // so nothing is marked as read while nobody is looking.
@@ -82,18 +124,45 @@ usePoll(
 );
 
 const send = () => {
-    if (form.processing || form.body.trim() === '') {
+    const body = form.body.trim();
+
+    // Sharing the phone is a visit of its own and would cut this one short.
+    if (form.processing || sharing.value || body === '') {
         return;
     }
 
-    form.post(store(props.interest.id).url, {
+    const key = ++lastKey;
+    let sent = false;
+
+    pending.value.push({ key, body });
+    sendFailed.value = false;
+    // An earlier refusal must not be mistaken for the outcome of this attempt.
+    form.clearErrors();
+    form.body = '';
+    toBottom();
+    // Clicking the button would otherwise leave the focus nowhere.
+    box.value?.focus();
+
+    form.transform(() => ({ body })).post(store(props.interest.id).url, {
         preserveScroll: true,
-        onSuccess: () => {
-            form.reset();
-            // Clicking the button would otherwise leave the focus nowhere.
-            box.value?.focus();
+        onSuccess: () => (sent = true),
+        // Runs however the request ended: refused, cut off by the network or interrupted.
+        onFinish: () => {
+            pending.value = pending.value.filter((item) => item.key !== key);
+
+            if (!sent) {
+                // Nothing typed is lost: the text goes back, ahead of anything written meanwhile.
+                form.body = form.body === '' ? body : `${body}\n${form.body}`;
+                sendFailed.value = !form.hasErrors;
+            }
         },
     });
+};
+
+const showNewMessages = () => {
+    toBottom();
+    // The button goes away, so the focus moves to where the user continues.
+    (box.value ?? thread.value)?.focus();
 };
 
 const sendOnEnter = (event: KeyboardEvent) => {
@@ -180,11 +249,13 @@ const sharePhone = () => {
         <div class="mt-3 rounded-2xl border border-ink/10 bg-white">
             <ol
                 ref="thread"
-                class="relative flex max-h-[60vh] flex-col gap-2.5 overflow-y-auto p-4 sm:p-5"
+                class="relative flex max-h-[60vh] flex-col gap-2.5 overflow-y-auto rounded-t-2xl p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-700 sm:p-5"
                 role="log"
+                tabindex="0"
                 aria-live="polite"
                 aria-label="Mensagens"
                 data-test="messages"
+                @scroll.passive="onThreadScroll"
             >
                 <li
                     v-if="interest.accepted"
@@ -198,7 +269,7 @@ const sharePhone = () => {
                     · {{ interest.accepted }}
                 </li>
                 <li
-                    v-if="messages.length === 0"
+                    v-if="messages.length === 0 && pending.length === 0"
                     class="py-6 text-center text-sm text-ink/65"
                 >
                     Ainda não há mensagens. Diz olá e combina o levantamento.
@@ -207,7 +278,12 @@ const sharePhone = () => {
                     <li
                         v-if="message.kind === 'phone'"
                         class="flex max-w-[85%] items-center gap-2.5 rounded-xl bg-brand-50 px-3.5 py-2.5 text-sm"
-                        :class="message.mine ? 'self-end' : 'self-start'"
+                        :class="[
+                            message.mine ? 'self-end' : 'self-start',
+                            !message.mine && !initial.has(message.id)
+                                ? 'msg-in'
+                                : '',
+                        ]"
                     >
                         <Phone
                             class="size-4 shrink-0 text-brand-700"
@@ -234,11 +310,15 @@ const sharePhone = () => {
                     <li
                         v-else
                         class="max-w-[78%] rounded-2xl px-3.5 py-2.5 text-[15px] whitespace-pre-line"
-                        :class="
+                        :class="[
                             message.mine
                                 ? 'self-end rounded-br-md bg-brand-700 text-white'
-                                : 'self-start rounded-bl-md border border-ink/10 bg-paper'
-                        "
+                                : 'self-start rounded-bl-md border border-ink/10 bg-paper',
+                            // Own messages already came in as the lighter bubble.
+                            !message.mine && !initial.has(message.id)
+                                ? 'msg-in'
+                                : '',
+                        ]"
                     >
                         <span class="sr-only"
                             >{{ message.mine ? 'Tu' : message.author }}:
@@ -265,7 +345,41 @@ const sharePhone = () => {
                         dinheiro, denuncia a conversa.
                     </li>
                 </template>
+                <li
+                    v-for="item in pending"
+                    :key="`pending-${item.key}`"
+                    class="msg-in max-w-[78%] self-end rounded-2xl rounded-br-md bg-brand-700 px-3.5 py-2.5 text-[15px] whitespace-pre-line text-white opacity-60"
+                    aria-hidden="true"
+                    data-test="pending-message"
+                >
+                    <span class="sr-only">Tu: </span>
+                    <span class="break-words">{{ item.body }}</span>
+                    <small class="mt-0.5 block text-[11px] opacity-70"
+                        >a enviar…</small
+                    >
+                </li>
             </ol>
+            <Transition
+                enter-active-class="transition duration-200 ease-out motion-reduce:transition-none"
+                enter-from-class="translate-y-2 opacity-0"
+                leave-active-class="transition duration-150 ease-in motion-reduce:transition-none"
+                leave-to-class="translate-y-2 opacity-0"
+            >
+                <div
+                    v-if="unseenBelow"
+                    class="pointer-events-none relative z-10 -mt-12 flex h-12 justify-center"
+                >
+                    <button
+                        type="button"
+                        class="pointer-events-auto flex cursor-pointer items-center gap-1.5 self-center rounded-full bg-brand-700 px-3.5 py-1.5 text-sm font-bold text-white shadow-lg hover:bg-brand-800"
+                        data-test="new-messages-button"
+                        @click="showNewMessages"
+                    >
+                        Mensagens novas
+                        <ArrowDown class="size-4" aria-hidden="true" />
+                    </button>
+                </div>
+            </Transition>
 
             <form
                 v-if="open"
@@ -281,7 +395,7 @@ const sharePhone = () => {
                     v-model="form.body"
                     rows="2"
                     maxlength="1000"
-                    class="field resize-none"
+                    class="field max-h-36 resize-none overflow-y-auto"
                     placeholder="Escreve uma mensagem…"
                     :aria-describedby="
                         form.errors.body ? 'message-body-error' : undefined
@@ -292,7 +406,12 @@ const sharePhone = () => {
                 ></textarea>
                 <InputError
                     id="message-body-error"
-                    :message="form.errors.body"
+                    :message="
+                        form.errors.body ??
+                        (sendFailed
+                            ? 'Não foi possível enviar a mensagem. Verifica a ligação e tenta de novo.'
+                            : undefined)
+                    "
                     class="mt-1.5"
                 />
                 <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -309,7 +428,7 @@ const sharePhone = () => {
                             v-if="hasPhone"
                             type="button"
                             class="cursor-pointer rounded text-sm font-semibold text-ink/70 underline underline-offset-4 hover:text-ink"
-                            :disabled="sharing"
+                            :disabled="sharing || form.processing"
                             data-test="share-phone-button"
                             @click="sharePhone"
                         >
