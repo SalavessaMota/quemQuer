@@ -13,6 +13,8 @@ defineProps<{
     sessionMinutes: number;
     rememberCookie: string;
     rememberDays: number;
+    transcriptDays: number;
+    keepAcceptedDays: number;
 }>();
 
 const page = usePage();
@@ -163,9 +165,25 @@ const missing = '[por indicar]';
             </li>
             <li>
                 Se apagares a conta, as tuas doações, fotos, pedidos, mensagens,
-                avaliações e bloqueios são apagados de imediato. Ficam as
-                denúncias que outras pessoas fizeram sobre ti e o registo das
-                ações da moderação, sem os teus contactos.
+                avaliações e bloqueios são apagados de imediato, com a exceção
+                indicada a seguir. Ficam as denúncias que outras pessoas fizeram
+                sobre ti e o registo das ações da moderação, sem os teus
+                contactos.
+            </li>
+            <li>
+                Se uma conversa tua tiver uma denúncia por analisar quando a
+                doação ou uma das contas é apagada, guardamos uma cópia dessa
+                conversa até {{ transcriptDays }} dias depois de a denúncia ser
+                fechada. A cópia tem o texto das mensagens, os primeiros nomes
+                das duas pessoas e o número interno das duas contas, sem email
+                nem telefone. Serve para que apagar não seja uma forma de
+                esconder uma burla.
+            </li>
+            <li>
+                Uma doação com um pedido aceite só pode ser apagada
+                {{ keepAcceptedDays }} dias depois de o pedido ter sido aceite,
+                para que a outra pessoa possa avaliar a entrega. Apagar a conta
+                apaga-a de imediato.
             </li>
             <li>
                 A sessão expira ao fim de {{ sessionMinutes }} minutos sem

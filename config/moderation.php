@@ -12,6 +12,12 @@ return [
     'daily_items' => (int) env('MODERATION_DAILY_ITEMS', 5),
     'daily_interests' => (int) env('MODERATION_DAILY_INTERESTS', 10),
 
+    // A donation cannot be deleted for this many days after one of its requests was accepted.
+    'keep_accepted_days' => (int) env('MODERATION_KEEP_ACCEPTED_DAYS', 30),
+
+    // The copy of a reported conversation is erased this many days after its report is closed.
+    'transcript_days' => (int) env('MODERATION_TRANSCRIPT_DAYS', 30),
+
     // Messages one account can send per hour, across all conversations.
     'hourly_messages' => (int) env('MODERATION_HOURLY_MESSAGES', 30),
 

@@ -86,6 +86,7 @@ The app runs on any host with PHP 8.4. These settings change in `.env`:
 - **Proxy.** Behind a load balancer or CDN, set `TRUSTED_PROXIES` to its addresses separated by commas, or `*` when the server can only be reached through it. Without it every visitor shares the proxy's address in rate limits and in Turnstile. With a CDN in front of a load balancer, list the addresses instead of using `*`.
 - **Mail.** Set `MAIL_MAILER`, the provider's credentials and `MAIL_FROM_ADDRESS` on your own domain, with SPF, DKIM and DMARC records for it.
 - **Queue.** Keep a worker running (`php artisan queue:work --tries=3`) under a process manager such as Supervisor.
+- **Scheduler.** Run `php artisan schedule:run` every minute from cron; it erases kept copies of reported conversations 30 days after their report is closed.
 - **Sessions.** Set `SESSION_SECURE_COOKIE=true`.
 - **Turnstile.** Use real keys; with one missing the check is silently off.
 - **Photos.** They are stored on the server's disk under `storage/app`. Run `php artisan storage:link` once and include that folder in the backups, together with the database.

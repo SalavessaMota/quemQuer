@@ -106,6 +106,8 @@ test('deleting the donation or the request does not erase its ratings', function
     $this->actingAs($requester)->post(route('ratings.store', $interest), ['outcome' => 'nao-apareceu']);
     $this->actingAs($donor)->post(route('ratings.store', $interest), ['outcome' => 'correu-bem']);
 
+    // A donation with a recently accepted request cannot be deleted; later it can.
+    $this->travel(31)->days();
     $this->actingAs($donor)->delete(route('items.destroy', $interest->item))->assertRedirect();
 
     expect(Item::count())->toBe(0)

@@ -5,8 +5,10 @@ namespace App\Models;
 use App\Enums\Category;
 use App\Enums\Condition;
 use App\Enums\District;
+use App\Enums\InterestStatus;
 use App\Enums\ItemStatus;
 use App\Enums\ReviewStatus;
+use App\Support\ConversationArchive;
 use Database\Factories\ItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -71,6 +73,24 @@ class Item extends Model
     public function photos(): HasMany
     {
         return $this->hasMany(ItemPhoto::class)->orderBy('position')->orderBy('id');
+    }
+
+    protected static function booted(): void
+    {
+        // Deleting a donation must not erase a conversation someone reported.
+        static::deleting(fn (Item $item) => ConversationArchive::keepReported(Interest::query()->where('item_id', $item->id)));
+    }
+
+    /**
+     * A donation with a request accepted not long ago stays, so the other person can still rate
+     * the handover and the conversation is not lost.
+     */
+    public function hasRecentAcceptedRequest(): bool
+    {
+        return $this->interests()
+            ->where('status', InterestStatus::Accepted)
+            ->where('responded_at', '>', now()->subDays((int) config('moderation.keep_accepted_days')))
+            ->exists();
     }
 
     /**

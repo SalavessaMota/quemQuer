@@ -11,9 +11,10 @@ defineProps<{
         details: string | null;
         reporter: AccountSummary;
     };
+    kept: boolean;
     title: string;
-    donor: AccountSummary;
-    requester: AccountSummary;
+    donor: { name: string; email: string | null };
+    requester: { name: string; email: string | null };
     messages: {
         id: number;
         author: string;
@@ -43,6 +44,14 @@ defineProps<{
         <p class="mt-1 text-ink/65">
             Sobre a doação «{{ title }}». Esta consulta ficou registada.
         </p>
+        <p
+            v-if="kept"
+            class="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+            data-test="kept-notice"
+        >
+            A doação ou uma das contas foi apagada depois da denúncia. Esta é a
+            cópia da conversa guardada nesse momento.
+        </p>
 
         <dl
             class="mt-6 grid gap-x-6 gap-y-3 rounded-2xl border border-ink/10 bg-white p-4 text-sm sm:grid-cols-2 sm:p-5"
@@ -50,13 +59,19 @@ defineProps<{
             <div>
                 <dt class="font-bold">Doador</dt>
                 <dd class="text-ink/75">
-                    {{ donor.name }} ({{ donor.email }})
+                    {{ donor.name
+                    }}<template v-if="donor.email">
+                        ({{ donor.email }})</template
+                    >
                 </dd>
             </div>
             <div>
                 <dt class="font-bold">Quem pediu</dt>
                 <dd class="text-ink/75">
-                    {{ requester.name }} ({{ requester.email }})
+                    {{ requester.name
+                    }}<template v-if="requester.email">
+                        ({{ requester.email }})</template
+                    >
                 </dd>
             </div>
             <div class="sm:col-span-2">

@@ -59,11 +59,19 @@ class ModerationController extends Controller
                 'reporter' => $this->userSummary($report->user),
                 'item' => $report->reportable instanceof Item ? $this->itemSummary($report->reportable) : null,
                 'user' => $report->reportable instanceof User ? $this->userSummary($report->reportable) : null,
-                'conversation' => $report->reportable instanceof Interest ? [
-                    'title' => $report->reportable->item->title,
-                    // The person reported is the other side of the conversation.
-                    'user' => $this->userSummary($report->reportable->otherParty($report->user)),
-                ] : null,
+                'conversation' => match (true) {
+                    $report->reportable instanceof Interest => [
+                        'title' => $report->reportable->item->title,
+                        // The person reported is the other side of the conversation.
+                        'user' => $this->userSummary($report->reportable->otherParty($report->user)),
+                    ],
+                    // The donation or an account was deleted since; a copy of the conversation was kept.
+                    $report->transcript !== null => [
+                        'title' => $report->transcript['title'],
+                        'user' => ($reported = $this->keptParty($report, reported: true)) ? $this->userSummary($reported) : null,
+                    ],
+                    default => null,
+                },
             ]);
 
         return Inertia::render('admin/Index', [
@@ -165,20 +173,35 @@ class ModerationController extends Controller
         $interest = $report->reportable;
 
         // Only while the report is open: a closed one gives no standing way in.
-        abort_unless($interest instanceof Interest && $report->status === ReportStatus::Open, 404);
+        abort_unless($report->reportable_type === (new Interest)->getMorphClass() && $report->status === ReportStatus::Open, 404);
+        abort_unless($interest instanceof Interest || $report->transcript !== null, 404);
 
         ModerationAction::record($request->user(), 'conversation.viewed', $report);
 
+        $summary = [
+            'id' => $report->id,
+            'reason' => $report->reason->label(),
+            'details' => $report->details,
+            'reporter' => $this->userSummary($report->user),
+        ];
+
+        if (! $interest instanceof Interest) {
+            return Inertia::render('admin/Conversation', [
+                'report' => $summary,
+                'kept' => true,
+                'title' => $report->transcript['title'],
+                'donor' => $this->keptPerson($report, 'donor'),
+                'requester' => $this->keptPerson($report, 'requester'),
+                'messages' => $report->transcript['messages'],
+            ]);
+        }
+
         return Inertia::render('admin/Conversation', [
-            'report' => [
-                'id' => $report->id,
-                'reason' => $report->reason->label(),
-                'details' => $report->details,
-                'reporter' => $this->userSummary($report->user),
-            ],
+            'report' => $summary,
+            'kept' => false,
             'title' => $interest->item->title,
-            'donor' => $this->userSummary($interest->item->user),
-            'requester' => $this->userSummary($interest->user),
+            'donor' => ['name' => $interest->item->user->name, 'email' => $interest->item->user->email],
+            'requester' => ['name' => $interest->user->name, 'email' => $interest->user->email],
             'messages' => $interest->messages()->with('user')->oldest('id')->get()
                 ->map(fn (Message $message): array => [
                     'id' => $message->id,
@@ -213,6 +236,16 @@ class ModerationController extends Controller
                 ->where(fn (Builder $query) => $query->where('user_id', $user->id)->orWhereRelation('item', 'user_id', $user->id)))
             ->update(['status' => ReportStatus::Resolved, 'resolved_at' => now(), 'resolved_by' => $request->user()->id]);
 
+        // And on conversations of which only the kept copy is left.
+        Report::query()
+            ->where('reportable_type', (new Interest)->getMorphClass())
+            ->where('status', ReportStatus::Open)
+            ->where('user_id', '!=', $user->id)
+            ->where(fn (Builder $query) => $query
+                ->where('transcript->donor_id', (string) $user->id)
+                ->orWhere('transcript->requester_id', (string) $user->id))
+            ->update(['status' => ReportStatus::Resolved, 'resolved_at' => now(), 'resolved_by' => $request->user()->id]);
+
         ModerationAction::record($request->user(), 'user.suspended', $user, $reason);
 
         return $this->done('Conta suspensa. As doações dessa conta deixaram de estar visíveis.');
@@ -231,6 +264,35 @@ class ModerationController extends Controller
         ModerationAction::record($request->user(), 'user.reinstated', $user);
 
         return $this->done('Conta reativada.');
+    }
+
+    /**
+     * An account of a kept conversation, if it still exists: by role, or the one that was reported.
+     */
+    private function keptParty(Report $report, ?string $role = null, bool $reported = false): ?User
+    {
+        $transcript = $report->transcript ?? [];
+
+        if ($reported) {
+            $role = ($transcript['donor_id'] ?? null) === (string) $report->user_id ? 'requester' : 'donor';
+        }
+
+        $id = $transcript[$role.'_id'] ?? null;
+
+        return $id === null ? null : User::query()->whereKey((int) $id)->first();
+    }
+
+    /**
+     * @return array{name: string, email: string|null}
+     */
+    private function keptPerson(Report $report, string $role): array
+    {
+        $user = $this->keptParty($report, $role);
+
+        // A deleted account leaves only the first name that was kept with the conversation.
+        return $user !== null
+            ? ['name' => $user->name, 'email' => $user->email]
+            : ['name' => (string) ($report->transcript[$role] ?? ''), 'email' => null];
     }
 
     private function closeReports(User $moderator, Item|User $target, ReportStatus $status): void

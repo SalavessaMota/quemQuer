@@ -227,6 +227,14 @@ class ItemController extends Controller
     {
         Gate::authorize('delete', $item);
 
+        if ($item->hasRecentAcceptedRequest()) {
+            $days = (int) config('moderation.keep_accepted_days');
+
+            Inertia::flash('toast', ['type' => 'warning', 'message' => "Esta doação tem um pedido aceite. Só pode ser apagada {$days} dias depois de o aceitares."]);
+
+            return back();
+        }
+
         $item->deleteWithPhotos();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Doação apagada.']);

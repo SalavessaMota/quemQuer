@@ -236,11 +236,18 @@ const suspendAccount = (account: AccountSummary) =>
                         ({{ report.user.email }})
                     </p>
                     <p v-else-if="report.conversation" class="mt-3 text-sm">
-                        Conversa sobre «{{ report.conversation.title }}» com
-                        <strong class="font-bold">{{
-                            report.conversation.user.name
-                        }}</strong>
-                        ({{ report.conversation.user.email }})
+                        Conversa sobre «{{ report.conversation.title }}»
+                        <template v-if="report.conversation.user">
+                            com
+                            <strong class="font-bold">{{
+                                report.conversation.user.name
+                            }}</strong>
+                            ({{ report.conversation.user.email }})
+                        </template>
+                        <template v-else>
+                            (a doação ou uma das contas foi apagada; a conversa
+                            ficou guardada)
+                        </template>
                     </p>
                     <p v-else class="mt-3 text-sm text-ink/65">
                         O que foi denunciado já não existe.
@@ -280,14 +287,14 @@ const suspendAccount = (account: AccountSummary) =>
                         >
                         <button
                             v-if="
-                                report.conversation &&
+                                report.conversation?.user &&
                                 !report.conversation.user.is_admin &&
                                 !report.conversation.user.suspended
                             "
                             type="button"
                             class="btn btn-outline"
                             :disabled="busy"
-                            @click="suspendAccount(report.conversation.user)"
+                            @click="suspendAccount(report.conversation!.user!)"
                         >
                             Suspender conta
                         </button>

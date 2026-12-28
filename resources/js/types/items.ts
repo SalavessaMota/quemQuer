@@ -129,5 +129,5 @@ export type OpenReport = {
     reporter: AccountSummary;
     item: ModerationItem | null;
     user: AccountSummary | null;
-    conversation: { title: string; user: AccountSummary } | null;
+    conversation: { title: string; user: AccountSummary | null } | null;
 };
