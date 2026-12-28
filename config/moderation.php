@@ -12,6 +12,15 @@ return [
     'daily_items' => (int) env('MODERATION_DAILY_ITEMS', 5),
     'daily_interests' => (int) env('MODERATION_DAILY_INTERESTS', 10),
 
+    // A donation cannot be deleted for this many days after one of its requests was accepted.
+    'keep_accepted_days' => (int) env('MODERATION_KEEP_ACCEPTED_DAYS', 30),
+
+    // The copy of a reported conversation is erased this many days after its report is closed.
+    'transcript_days' => (int) env('MODERATION_TRANSCRIPT_DAYS', 30),
+
+    // Messages one account can send per hour, across all conversations.
+    'hourly_messages' => (int) env('MODERATION_HOURLY_MESSAGES', 30),
+
     // Unanswered requests one account can have at a time, so nobody asks for everything.
     'max_pending_interests' => (int) env('MODERATION_MAX_PENDING_INTERESTS', 5),
 
@@ -61,6 +70,16 @@ return [
         'contrafeito', 'contrafeita', 'contrafacao', 'pornografia',
         // Signs that money is involved
         'vendo', 'vende-se', 'preco', 'euro', 'euros', 'mbway', 'mb way', 'paypal', 'pagamento', 'portes',
+    ],
+
+    /*
+    | Words that put a safety warning under a message in a conversation. The
+    | message is still delivered: the warning is for the person who reads it.
+    */
+    'message_warning_terms' => [
+        'mbway', 'mb way', 'paypal', 'revolut', 'transferencia', 'transfere', 'transferir', 'iban',
+        'pagamento', 'pagar', 'pagas', 'paga', 'pague', 'portes', 'transportadora', 'estafeta', 'caucao',
+        'euro', 'euros', 'dinheiro', 'codigo', 'codigos', 'pin',
     ],
 
 ];

@@ -43,7 +43,8 @@ class BlockController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Pessoa bloqueada. Deixam de ver as doações um do outro.']);
 
-        return back();
+        // Not back(): the conversation the block may have come from no longer opens.
+        return to_route('interests.index');
     }
 
     // The id is not resolved to an account, so the answer is the same whether it exists or not.

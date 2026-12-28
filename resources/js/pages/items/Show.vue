@@ -10,13 +10,13 @@ import {
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CategoryIcon from '@/components/CategoryIcon.vue';
-import ContactDetails from '@/components/ContactDetails.vue';
 import InputError from '@/components/InputError.vue';
 import ReportDialog from '@/components/ReportDialog.vue';
 import ReputationLine from '@/components/ReputationLine.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
+import { show as showConversation } from '@/routes/conversations';
 import {
     destroy as destroyInterest,
     store as storeInterest,
@@ -27,13 +27,13 @@ import {
     mine as itemsMine,
 } from '@/routes/items';
 import { rules } from '@/routes/legal';
-import type { Contact, Item, Option, Reputation } from '@/types';
+import type { Item, Option, Reputation } from '@/types';
 
 const props = defineProps<{
     item: Item;
     isOwner: boolean;
     donorReputation: Reputation;
-    interest: { id: number; status: Option; contact: Contact | null } | null;
+    interest: { id: number; status: Option; conversation: boolean } | null;
     reportReasons: Option[];
 }>();
 
@@ -229,12 +229,17 @@ const cancelRequest = () => {
                         </div>
                     </template>
 
-                    <template v-else-if="interest?.contact">
+                    <template v-else-if="interest?.conversation">
                         <h2 class="text-lg font-bold">Pedido aceite</h2>
-                        <p class="mt-1 mb-4 text-sm text-ink/70">
-                            Combina a entrega diretamente com o doador.
+                        <p class="mt-1 text-sm text-ink/70">
+                            Combina a entrega com o doador na conversa.
                         </p>
-                        <ContactDetails :contact="interest.contact" />
+                        <Link
+                            :href="showConversation(interest.id)"
+                            class="btn btn-primary mt-4"
+                            data-test="open-conversation"
+                            >Abrir conversa</Link
+                        >
                     </template>
 
                     <template v-else-if="interest">
@@ -245,7 +250,7 @@ const cancelRequest = () => {
                         <p class="mt-1 text-sm text-ink/70">
                             {{
                                 interest.status.value === 'pendente'
-                                    ? 'O doador ainda não respondeu. Quando aceitar, o contacto aparece aqui.'
+                                    ? 'O doador ainda não respondeu. Quando aceitar, podem falar aqui no site.'
                                     : 'O doador não aceitou este pedido.'
                             }}
                         </p>
@@ -280,9 +285,8 @@ const cancelRequest = () => {
                     <template v-else-if="!user">
                         <h2 class="text-lg font-bold">Queres este item?</h2>
                         <p class="mt-1 text-sm text-ink/70">
-                            Entra na tua conta para enviares um pedido. O
-                            contacto do doador só é partilhado depois de ele
-                            aceitar.
+                            Entra na tua conta para enviares um pedido. Só falas
+                            com o doador depois de ele aceitar.
                         </p>
                         <Link :href="login()" class="btn btn-primary mt-4"
                             >Entrar para pedir</Link
@@ -297,8 +301,8 @@ const cancelRequest = () => {
                     >
                         <h2 class="text-lg font-bold">Queres este item?</h2>
                         <p class="mt-1 text-sm text-ink/70">
-                            Envia um pedido ao doador. Só vês o contacto dele
-                            depois de aceitar.
+                            Envia um pedido ao doador. Se ele aceitar, combinam
+                            a entrega numa conversa aqui no site.
                         </p>
                         <label for="message" class="field-label mt-4 block"
                             >Mensagem (opcional)</label

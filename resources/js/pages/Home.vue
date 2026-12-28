@@ -42,7 +42,7 @@ const steps = [
     },
     {
         title: 'Recebe pedidos de interesse',
-        text: 'Quem precisa envia-te um pedido. O teu contacto só é partilhado com quem tu aceitares.',
+        text: 'Quem precisa envia-te um pedido. Só falas com quem tu aceitares.',
     },
     {
         title: 'Combina a entrega',
@@ -281,7 +281,7 @@ const steps = [
 
     <section
         id="como-funciona"
-        class="scroll-mt-20 border-y border-ink/10 bg-white"
+        class="scroll-mt-20 border-y border-ink/10 bg-white outline-none"
     >
         <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
             <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">

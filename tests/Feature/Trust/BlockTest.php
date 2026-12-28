@@ -102,20 +102,20 @@ test('a request from a blocked person cannot be accepted', function () {
     expect($interest->refresh()->status)->toBe(InterestStatus::Pending);
 });
 
-test('contacts are hidden on the requests page once there is a block', function () {
+test('the conversation is gone for both sides once there is a block', function () {
     $interest = Interest::factory()->accepted()->create();
     $donor = $interest->item->user;
     blockBetween($donor, $interest->user);
 
     $this->actingAs($donor)->get(route('interests.index'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('received.0.contact', null)
+            ->where('received.0.conversation', null)
             ->where('received.0.blocked', true));
 
-    // The blocked person loses the contact too, and is not told who blocked.
+    // The blocked person loses it too, and is not told who blocked.
     $this->actingAs($interest->user)->get(route('interests.index'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('sent.0.contact', null)
+            ->where('sent.0.conversation', null)
             // No link to a page that would answer 404.
             ->where('sent.0.item.id', null)
             ->where('sent.0.blocked', false));
@@ -124,7 +124,11 @@ test('contacts are hidden on the requests page once there is a block', function 
     $interest->user->forceFill(['is_admin' => true])->save();
 
     $this->actingAs($interest->user)->get(route('items.show', $interest->item))
-        ->assertInertia(fn (Assert $page) => $page->where('interest.contact', null));
+        ->assertInertia(fn (Assert $page) => $page->where('interest.conversation', false));
+
+    $this->actingAs($donor)->get(route('conversations.show', $interest))->assertNotFound();
+    $this->actingAs($interest->user)->get(route('conversations.show', $interest))->assertNotFound();
+    $this->actingAs($donor)->post(route('messages.store', $interest), ['body' => 'Olá'])->assertNotFound();
 });
 
 test('a block can be undone and is listed in the profile', function () {

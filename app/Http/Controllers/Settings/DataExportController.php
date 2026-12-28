@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\MessageKind;
 use App\Enums\RatingOutcome;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\InterestController;
 use App\Models\Interest;
 use App\Models\Item;
 use App\Models\ItemPhoto;
+use App\Models\Message;
 use App\Models\Rating;
 use App\Models\Report;
 use App\Models\User;
@@ -74,9 +76,25 @@ class DataExportController extends Controller
                     'recebido_em' => $interest->created_at->toIso8601String(),
                     'respondido_em' => $interest->responded_at?->toIso8601String(),
                 ])->all(),
+            // Only what the user wrote: the other side of a conversation belongs to the other person.
+            'mensagens_enviadas' => Message::query()->where('user_id', $user->id)->with('interest.item.user')->oldest('id')->get()
+                ->map(fn (Message $message): array => [
+                    // Hidden in the same cases as on the requests page.
+                    'doacao' => $message->interest->user_id === $user->id && InterestController::isMaskedFor($message->interest)
+                        ? 'Doação indisponível'
+                        : $message->interest->item->title,
+                    'texto' => $message->kind === MessageKind::Phone
+                        ? 'Partilhaste o teu telefone'.(filled($message->body) ? ': '.$message->body : '.')
+                        : $message->body,
+                    'enviada_em' => $message->created_at->toIso8601String(),
+                ])->all(),
             'denuncias_enviadas' => Report::query()->where('user_id', $user->id)->latest()->get()
                 ->map(fn (Report $report): array => [
-                    'sobre' => $report->reportable_type === 'item' ? 'uma doação' : 'uma conta',
+                    'sobre' => match ($report->reportable_type) {
+                        'item' => 'uma doação',
+                        'interest' => 'uma conversa',
+                        default => 'uma conta',
+                    },
                     'motivo' => $report->reason->label(),
                     'detalhes' => $report->details,
                     'estado' => $report->status->label(),

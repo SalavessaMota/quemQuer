@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\InterestStatus;
 use App\Enums\ItemStatus;
+use App\Enums\MessageKind;
 use App\Enums\RatingOutcome;
 use App\Enums\ReportReason;
 use App\Enums\ReviewStatus;
@@ -16,9 +17,11 @@ use App\Models\User;
 use App\Notifications\InterestAcceptedMail;
 use App\Notifications\NewInterestMail;
 use App\Notifications\PlatformMail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,7 +37,8 @@ class InterestController extends Controller
         $received = Interest::query()
             ->receivedBy($user)
             ->whereRelation('user', 'suspended_at', null)
-            ->with(['item.photos', 'user', 'ratings'])
+            ->with(['item.photos', 'item.user', 'user', 'ratings', 'latestMessage.user'])
+            ->withCount(['messages as unread_count' => fn (Builder $query) => $query->where('user_id', '!=', $user->id)->whereNull('read_at')])
             ->latest()
             ->get();
 
@@ -49,19 +53,15 @@ class InterestController extends Controller
                 'reputation' => $reputations[$interest->user_id],
                 'party_id' => $interest->user_id,
                 'blocked' => in_array($interest->user_id, $blockedByMe, true),
-                // The requester's contact is only revealed once the donor accepts, and not over a removed donation or a block.
-                'contact' => $interest->status === InterestStatus::Accepted
-                    && $interest->item->review_status !== ReviewStatus::Removed
-                    && ! in_array($interest->user_id, $cutOff, true)
-                    ? $interest->user->contact()
-                    : null,
+                'conversation' => $this->conversation($interest, $user, $cutOff),
             ]);
 
         $sent = $user->interests()
-            ->with(['item.photos', 'item.user', 'ratings'])
+            ->with(['item.photos', 'item.user', 'user', 'ratings', 'latestMessage.user'])
+            ->withCount(['messages as unread_count' => fn (Builder $query) => $query->where('user_id', '!=', $user->id)->whereNull('read_at')])
             ->latest()
             ->get()
-            ->map(function (Interest $interest) use ($cutOff, $blockedByMe): array {
+            ->map(function (Interest $interest) use ($user, $cutOff, $blockedByMe): array {
                 $shown = ! self::isMaskedFor($interest);
                 $donorId = $interest->item->user_id;
 
@@ -70,9 +70,7 @@ class InterestController extends Controller
                     'donor' => $shown ? $interest->item->user->firstName() : null,
                     'party_id' => $donorId,
                     'blocked' => in_array($donorId, $blockedByMe, true),
-                    'contact' => $shown && $interest->status === InterestStatus::Accepted && ! in_array($donorId, $cutOff, true)
-                        ? $interest->item->user->contact()
-                        : null,
+                    'conversation' => $this->conversation($interest, $user, $cutOff),
                 ];
             });
 
@@ -135,7 +133,7 @@ class InterestController extends Controller
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => $status === InterestStatus::Accepted
-                ? 'Pedido aceite. Os contactos ficaram visíveis para os dois.'
+                ? 'Pedido aceite. Já podem falar um com o outro.'
                 : 'Pedido recusado.',
         ]);
 
@@ -175,6 +173,27 @@ class InterestController extends Controller
         }
 
         return ! $item->isPublic() && $interest->status !== InterestStatus::Accepted;
+    }
+
+    /**
+     * What the requests page shows of a conversation: how much is unread and how it last went.
+     *
+     * @param  list<int>  $cutOff
+     * @return array{unread: int, last: string|null}|null
+     */
+    private function conversation(Interest $interest, User $viewer, array $cutOff): ?array
+    {
+        if (! $interest->conversationVisibleTo($viewer, $cutOff)) {
+            return null;
+        }
+
+        $last = $interest->latestMessage;
+
+        return [
+            'unread' => (int) $interest->getAttribute('unread_count'),
+            'last' => $last === null ? null : ($last->user_id === $viewer->id ? 'Tu' : $last->user->firstName()).': '
+                .($last->kind === MessageKind::Phone ? ($last->user_id === $viewer->id ? 'partilhaste o telefone' : 'partilhou o telefone') : '"'.Str::limit(Str::squish((string) $last->body), 80).'"'),
+        ];
     }
 
     /**

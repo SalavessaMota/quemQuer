@@ -76,7 +76,7 @@ const user = computed(() => page.props.auth.user!);
                     aria-describedby="phone-help"
                 />
                 <p id="phone-help" class="text-xs text-muted-foreground">
-                    Só é partilhado quando um pedido de interesse é aceite.
+                    Só é mostrado a alguém se o partilhares numa conversa.
                 </p>
                 <InputError :message="errors.phone" />
             </div>
@@ -94,7 +94,7 @@ const user = computed(() => page.props.auth.user!);
                     />
                     <span>
                         Receber avisos por email quando alguém pede uma doação
-                        minha ou aceita um pedido meu
+                        minha, aceita um pedido meu ou me escreve
                     </span>
                 </label>
                 <InputError :message="errors.email_notifications" />

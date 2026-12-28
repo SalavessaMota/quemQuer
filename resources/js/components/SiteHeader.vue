@@ -27,6 +27,7 @@ import {
     SheetTitle,
     SheetTrigger,
 } from '@/components/ui/sheet';
+import SectionLink from '@/components/SectionLink.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { LOGO_URL } from '@/lib/brand';
 import { about, home, login, logout } from '@/routes';
@@ -42,17 +43,33 @@ import { edit as profileEdit } from '@/routes/profile';
 const page = usePage();
 const name = computed(() => page.props.name);
 const user = computed(() => page.props.auth?.user ?? null);
-const pending = computed(() => page.props.pendingInterests);
-const moderationQueue = computed(() => page.props.moderationQueue);
-const pendingLabel = computed(() =>
-    pending.value === 1
-        ? '1 pedido por responder'
-        : `${pending.value} pedidos por responder`,
+// Requests to answer and messages to read share one badge.
+const pending = computed(
+    () => page.props.pendingInterests + page.props.unreadMessages,
 );
+const moderationQueue = computed(() => page.props.moderationQueue);
+const pendingLabel = computed(() => {
+    const requests = page.props.pendingInterests;
+    const messages = page.props.unreadMessages;
+
+    return [
+        requests === 1
+            ? '1 pedido por responder'
+            : requests > 1
+              ? `${requests} pedidos por responder`
+              : null,
+        messages === 1
+            ? '1 mensagem por ler'
+            : messages > 1
+              ? `${messages} mensagens por ler`
+              : null,
+    ]
+        .filter(Boolean)
+        .join(' e ');
+});
 const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
 
 const menuOpen = ref(false);
-const howItWorks = `${home().url}#como-funciona`;
 
 const closeMenu = () => {
     menuOpen.value = false;
@@ -105,7 +122,9 @@ const handleLogout = () => {
                     "
                     >Doações</Link
                 >
-                <Link :href="howItWorks" class="nav-link">Como funciona</Link>
+                <SectionLink section="como-funciona" class="nav-link"
+                    >Como funciona</SectionLink
+                >
                 <Link
                     :href="about()"
                     class="nav-link"
@@ -258,11 +277,11 @@ const handleLogout = () => {
                             @click="closeMenu"
                             >Doações</Link
                         >
-                        <Link
-                            :href="howItWorks"
+                        <SectionLink
+                            section="como-funciona"
                             class="nav-link text-base"
                             @click="closeMenu"
-                            >Como funciona</Link
+                            >Como funciona</SectionLink
                         >
                         <Link
                             :href="about()"

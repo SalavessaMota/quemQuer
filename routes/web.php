@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\BlockController;
+use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InterestController;
 use App\Http\Controllers\ItemController;
@@ -53,6 +54,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('pedidos/{interest}', [InterestController::class, 'update'])->name('interests.update')->missing($requestGone);
     Route::delete('pedidos/{interest}', [InterestController::class, 'destroy'])->name('interests.destroy')->missing($requestGone);
 
+    Route::get('pedidos/{interest}/conversa', [ConversationController::class, 'show'])->name('conversations.show')->missing($requestGone);
+    Route::post('pedidos/{interest}/mensagens', [ConversationController::class, 'store'])->name('messages.store')->missing($requestGone);
+    Route::post('pedidos/{interest}/telefone', [ConversationController::class, 'sharePhone'])->name('conversations.phone')->missing($requestGone);
     Route::post('pedidos/{interest}/avaliacao', [RatingController::class, 'store'])->name('ratings.store')->missing($requestGone);
     Route::post('bloqueios/{user}', [BlockController::class, 'store'])->name('blocks.store');
     Route::delete('bloqueios/{user}', [BlockController::class, 'destroy'])->where('user', '[0-9]{1,18}')->name('blocks.destroy');
@@ -65,6 +69,7 @@ Route::middleware(['auth', 'verified', 'can:moderate'])->prefix('moderacao')->na
     Route::patch('doacoes/{item}/aprovar', [ModerationController::class, 'approve'])->name('items.approve');
     Route::patch('doacoes/{item}/remover', [ModerationController::class, 'remove'])->name('items.remove');
     Route::patch('denuncias/{report}', [ModerationController::class, 'resolveReport'])->name('reports.resolve');
+    Route::get('denuncias/{report}/conversa', [ModerationController::class, 'conversation'])->name('reports.conversation');
     Route::patch('contas/{user}/suspender', [ModerationController::class, 'suspend'])->name('users.suspend');
     Route::patch('contas/{user}/reativar', [ModerationController::class, 'reinstate'])->name('users.reinstate');
 });

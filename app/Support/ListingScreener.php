@@ -18,12 +18,32 @@ class ListingScreener
      */
     public function flaggedTerms(string ...$texts): array
     {
+        return $this->matching(config('moderation.blocked_terms', []), ...$texts);
+    }
+
+    /**
+     * Whether a message talks about money or codes, the usual signs of a scam.
+     */
+    public function looksLikeScam(string $text): bool
+    {
+        // A postal code is asked for all the time when arranging a pickup.
+        $text = preg_replace('/c[oó]digo[\s-]+postal/iu', ' ', $text) ?? $text;
+
+        return $this->matching(config('moderation.message_warning_terms', []), $text) !== [];
+    }
+
+    /**
+     * @param  array<int, string>  $terms
+     * @return list<string> the terms found
+     */
+    private function matching(array $terms, string ...$texts): array
+    {
         [$tokens, $spelled] = $this->tokens(implode(' ', $texts));
         $sentence = ' '.implode(' ', $tokens).' ';
 
         $found = [];
 
-        foreach (config('moderation.blocked_terms', []) as $term) {
+        foreach ($terms as $term) {
             $words = $this->tokens((string) $term)[0];
             $needle = ' '.implode(' ', $words).' ';
 

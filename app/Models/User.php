@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\MessageKind;
 use App\Enums\RatingOutcome;
+use App\Support\ConversationArchive;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -104,6 +107,23 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->review_until !== null && $this->review_until->isFuture();
     }
 
+    protected static function booted(): void
+    {
+        // Deleting an account must not erase a conversation someone reported.
+        static::deleting(fn (User $user) => ConversationArchive::keepReported(
+            Interest::query()->where(fn (Builder $query) => $query
+                ->where('user_id', $user->id)
+                ->orWhereRelation('item', 'user_id', $user->id)),
+        ));
+
+        // A number that was shared in a conversation is forgotten there as soon as it leaves the profile.
+        static::updated(function (User $user): void {
+            if ($user->wasChanged('phone')) {
+                Message::query()->where('user_id', $user->id)->where('kind', MessageKind::Phone)->update(['body' => null]);
+            }
+        });
+    }
+
     public function isSuspended(): bool
     {
         return $this->suspended_at !== null;
@@ -189,19 +209,5 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function firstName(): string
     {
         return explode(' ', trim($this->name))[0];
-    }
-
-    /**
-     * Contact details, only ever shared once an interest request is accepted.
-     *
-     * @return array{name: string, email: string, phone: string|null}
-     */
-    public function contact(): array
-    {
-        return [
-            'name' => $this->name,
-            'email' => $this->email,
-            'phone' => $this->phone,
-        ];
     }
 }

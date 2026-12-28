@@ -27,6 +27,8 @@ class LegalController extends Controller
             'sessionMinutes' => (int) config('session.lifetime'),
             'rememberCookie' => Auth::guard('web')->getRecallerName(),
             'rememberDays' => self::REMEMBER_DAYS,
+            'transcriptDays' => (int) config('moderation.transcript_days'),
+            'keepAcceptedDays' => (int) config('moderation.keep_accepted_days'),
         ]);
     }
 

@@ -2,8 +2,6 @@
 
 namespace App\Notifications;
 
-use App\Enums\InterestStatus;
-use App\Http\Controllers\InterestController;
 use App\Models\Interest;
 
 class InterestAcceptedMail extends PlatformMail
@@ -24,23 +22,24 @@ class InterestAcceptedMail extends PlatformMail
     {
         return [
             $this->interest->item->user->firstName().' aceitou o teu pedido para «'.$this->interest->item->title.'».',
-            'O contacto do doador já está visível na página dos teus pedidos. Combina com ele o dia e o local do levantamento.',
+            'Já podem falar um com o outro no site. Combina com o doador o dia e o local do levantamento.',
             'És tu que vais buscar o item. Nunca pagues nada, nem portes nem reservas.',
         ];
     }
 
     protected function stillApplies(): bool
     {
-        return $this->interest->status === InterestStatus::Accepted && ! InterestController::isMaskedFor($this->interest);
+        // The email leads to the conversation, so it only goes out while that still opens.
+        return $this->interest->conversationVisibleTo($this->interest->user);
     }
 
     protected function actionText(): string
     {
-        return 'Ver o contacto';
+        return 'Abrir conversa';
     }
 
     protected function actionUrl(): string
     {
-        return route('interests.index');
+        return route('conversations.show', $this->interest);
     }
 }

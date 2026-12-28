@@ -20,6 +20,7 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             pendingInterests: number;
+            unreadMessages: number;
             moderationQueue: number | null;
             turnstileSiteKey: string | null;
             [key: string]: unknown;

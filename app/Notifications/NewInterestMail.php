@@ -24,7 +24,7 @@ class NewInterestMail extends PlatformMail
         // The requester's own words stay on the site, where they can be reported.
         return [
             $this->interest->user->firstName().' enviou um pedido para «'.$this->interest->item->title.'».',
-            'Vê a mensagem e responde na página dos teus pedidos. Os contactos só são partilhados se aceitares.',
+            'Vê a mensagem e responde na página dos teus pedidos. Só podem falar um com o outro se aceitares.',
         ];
     }
 

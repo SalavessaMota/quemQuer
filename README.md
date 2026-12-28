@@ -14,7 +14,8 @@ Donors publish an item with photos; anyone interested sends a request; contact d
 
 - **Browse donations** with search and filters by category, condition and district.
 - **Publish a donation** with one to five photos. Photos are re-encoded on upload, so EXIF data such as GPS coordinates is never published.
-- **Interest requests.** A donor's email and phone stay hidden until they accept a request, and the requester's stay hidden from the donor until then too. A request that has not been answered can be withdrawn.
+- **Interest requests.** Someone who wants an item sends a request, and the donor accepts or declines it. A request that has not been answered can be withdrawn.
+- **Conversations.** Once a request is accepted, the two people arrange the handover in a conversation on the site. Emails are never shown, and a phone number only if its owner shares it. Messages about money or codes carry a safety warning, and a reported conversation can be read by a moderator, with every reading logged.
 - **Manage your donations:** edit, mark as reserved or donated, delete.
 - **Accounts** with email verification and password reset, in Portuguese.
 - **Rules and legal pages:** donation rules, terms and privacy policy. Registration asks for the age of 18 and acceptance of the terms; publishing asks for acceptance of the rules.
@@ -24,7 +25,7 @@ Donors publish an item with photos; anyone interested sends a request; contact d
     - Users can report a donation or the other person of a request.
     - Moderators approve or remove donations, close reports and suspend accounts, and every action is logged.
 - **Trust between users:** block someone, say how each handover went, and see how many people report a good handover or a no-show before accepting a request. A limit on open requests keeps resellers away.
-- **Email notices** for a new request, an accepted request and a removed donation, in an Outlook-safe layout and sent from the queue.
+- **Email notices** for a new request, an accepted request, unread messages and a removed donation, in an Outlook-safe layout and sent from the queue.
 - **Link previews and sitemap:** each donation has its own title, text and photo when shared, and `/sitemap.xml` lists the public pages.
 - **Abuse protection:** rate limiting and Cloudflare Turnstile on login, registration and password reset, plus daily limits on donations and requests.
 
@@ -85,6 +86,7 @@ The app runs on any host with PHP 8.4. These settings change in `.env`:
 - **Proxy.** Behind a load balancer or CDN, set `TRUSTED_PROXIES` to its addresses separated by commas, or `*` when the server can only be reached through it. Without it every visitor shares the proxy's address in rate limits and in Turnstile. With a CDN in front of a load balancer, list the addresses instead of using `*`.
 - **Mail.** Set `MAIL_MAILER`, the provider's credentials and `MAIL_FROM_ADDRESS` on your own domain, with SPF, DKIM and DMARC records for it.
 - **Queue.** Keep a worker running (`php artisan queue:work --tries=3`) under a process manager such as Supervisor.
+- **Scheduler.** Run `php artisan schedule:run` every minute from cron; it erases kept copies of reported conversations 30 days after their report is closed.
 - **Sessions.** Set `SESSION_SECURE_COOKIE=true`.
 - **Turnstile.** Use real keys; with one missing the check is silently off.
 - **Photos.** They are stored on the server's disk under `storage/app`. Run `php artisan storage:link` once and include that folder in the backups, together with the database.

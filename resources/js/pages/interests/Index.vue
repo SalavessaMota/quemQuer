@@ -2,7 +2,7 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import BlockDialog from '@/components/BlockDialog.vue';
-import ContactDetails from '@/components/ContactDetails.vue';
+import ConversationLink from '@/components/ConversationLink.vue';
 import HandoverRating from '@/components/HandoverRating.vue';
 import ReportDialog from '@/components/ReportDialog.vue';
 import ReputationLine from '@/components/ReputationLine.vue';
@@ -49,7 +49,8 @@ const cancel = (id: number) => {
             Pedidos
         </h1>
         <p class="mt-1 text-ink/65">
-            Os contactos só ficam visíveis depois de um pedido ser aceite.
+            Quando um pedido é aceite, combinam a entrega numa conversa aqui no
+            site.
         </p>
 
         <section class="mt-10" aria-labelledby="received-heading">
@@ -113,7 +114,7 @@ const cancel = (id: number) => {
                             :disabled="responding === interest.id"
                             @click="respond(interest.id, 'aceite')"
                         >
-                            Aceitar e partilhar contactos
+                            Aceitar pedido
                         </button>
                         <button
                             type="button"
@@ -125,9 +126,10 @@ const cancel = (id: number) => {
                         </button>
                     </div>
 
-                    <ContactDetails
-                        v-if="interest.contact"
-                        :contact="interest.contact"
+                    <ConversationLink
+                        v-if="interest.conversation"
+                        :interest-id="interest.id"
+                        :conversation="interest.conversation"
                         class="mt-4"
                     />
 
@@ -148,6 +150,14 @@ const cancel = (id: number) => {
                             >Pessoa bloqueada</span
                         >
                         <BlockDialog v-else :id="interest.party_id" />
+                        <!-- Also when the conversation no longer opens (a block, a removal): the report is how a moderator gets to read it. -->
+                        <ReportDialog
+                            v-if="interest.status.value === 'aceite'"
+                            type="conversation"
+                            :id="interest.id"
+                            :reasons="reportReasons"
+                            label="Denunciar conversa"
+                        />
                         <ReportDialog
                             type="user"
                             :id="interest.party_id"
@@ -218,9 +228,10 @@ const cancel = (id: number) => {
                         Cancelar pedido
                     </button>
 
-                    <ContactDetails
-                        v-if="interest.contact"
-                        :contact="interest.contact"
+                    <ConversationLink
+                        v-if="interest.conversation"
+                        :interest-id="interest.id"
+                        :conversation="interest.conversation"
                         class="mt-4"
                     />
 
@@ -241,6 +252,14 @@ const cancel = (id: number) => {
                             >Pessoa bloqueada</span
                         >
                         <BlockDialog v-else :id="interest.party_id" />
+                        <!-- Also when the conversation no longer opens (a block, a removal): the report is how a moderator gets to read it. -->
+                        <ReportDialog
+                            v-if="interest.status.value === 'aceite'"
+                            type="conversation"
+                            :id="interest.id"
+                            :reasons="reportReasons"
+                            label="Denunciar conversa"
+                        />
                         <ReportDialog
                             type="user"
                             :id="interest.party_id"

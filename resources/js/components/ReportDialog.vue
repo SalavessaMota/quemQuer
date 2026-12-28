@@ -18,7 +18,7 @@ import { store } from '@/routes/reports';
 import type { Option } from '@/types';
 
 const props = defineProps<{
-    type: 'item' | 'user';
+    type: 'item' | 'user' | 'conversation';
     id: number;
     reasons: Option[];
     label: string;

@@ -12,7 +12,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { approve, remove } from '@/routes/admin/items';
-import { resolve } from '@/routes/admin/reports';
+import { conversation, resolve } from '@/routes/admin/reports';
 import { reinstate, suspend } from '@/routes/admin/users';
 import { show } from '@/routes/items';
 import type { AccountSummary, OpenReport, PendingItem } from '@/types';
@@ -235,6 +235,20 @@ const suspendAccount = (account: AccountSummary) =>
                         }}</strong>
                         ({{ report.user.email }})
                     </p>
+                    <p v-else-if="report.conversation" class="mt-3 text-sm">
+                        Conversa sobre «{{ report.conversation.title }}»
+                        <template v-if="report.conversation.user">
+                            com
+                            <strong class="font-bold">{{
+                                report.conversation.user.name
+                            }}</strong>
+                            ({{ report.conversation.user.email }})
+                        </template>
+                        <template v-else>
+                            (a doação ou uma das contas foi apagada; a conversa
+                            ficou guardada)
+                        </template>
+                    </p>
                     <p v-else class="mt-3 text-sm text-ink/65">
                         O que foi denunciado já não existe.
                     </p>
@@ -261,6 +275,26 @@ const suspendAccount = (account: AccountSummary) =>
                             class="btn btn-outline"
                             :disabled="busy"
                             @click="suspendAccount(report.item.donor)"
+                        >
+                            Suspender conta
+                        </button>
+                        <Link
+                            v-if="report.conversation"
+                            :href="conversation(report.id)"
+                            class="btn btn-primary"
+                            data-test="view-conversation"
+                            >Ler a conversa</Link
+                        >
+                        <button
+                            v-if="
+                                report.conversation?.user &&
+                                !report.conversation.user.is_admin &&
+                                !report.conversation.user.suspended
+                            "
+                            type="button"
+                            class="btn btn-outline"
+                            :disabled="busy"
+                            @click="suspendAccount(report.conversation!.user!)"
                         >
                             Suspender conta
                         </button>

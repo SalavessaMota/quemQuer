@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property int $reportable_id
  * @property ReportReason $reason
  * @property string|null $details
+ * @property array<string, mixed>|null $transcript
  * @property ReportStatus $status
  * @property int $reopened
  * @property Carbon|null $resolved_at
@@ -47,6 +48,7 @@ class Report extends Model
             'reason' => ReportReason::class,
             'status' => ReportStatus::class,
             'resolved_at' => 'datetime',
+            'transcript' => 'array',
         ];
     }
 
@@ -61,7 +63,7 @@ class Report extends Model
     }
 
     /**
-     * The donation or the account that was reported.
+     * The donation, the account or the conversation (through its request) that was reported.
      *
      * @return MorphTo<Model, $this>
      */
