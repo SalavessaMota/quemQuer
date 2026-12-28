@@ -72,7 +72,9 @@ test('a requester sees nothing of a donation that stopped being public', functio
             ->where('sent.0.item.title', 'Doação indisponível')
             ->where('sent.0.item.photo', null)
             ->where('sent.0.donor', null)
-            ->where('sent.0.contact', null));
+            ->where('sent.0.conversation', null));
+
+    $this->actingAs($interest->user)->get(route('conversations.show', $interest))->assertNotFound();
 })->with([
     'removed by a moderator' => [fn (Item $item) => $item->forceFill(['review_status' => 'removido'])->save()],
     'donor suspended' => [fn (Item $item) => $item->user->forceFill(['suspended_at' => now()])->save()],

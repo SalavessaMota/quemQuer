@@ -143,7 +143,7 @@ test('a request that was already answered cannot be changed', function () {
         ->and($accepted->item->status)->toBe(ItemStatus::Reserved);
 });
 
-test('the donor contact stays hidden from the requester until the request is accepted', function () {
+test('the requester can only talk to the donor once the request is accepted, and never gets the contact details', function () {
     $donor = User::factory()->create(['name' => 'Maria Santos', 'email' => 'maria@example.com', 'phone' => '912345678']);
     $item = Item::factory()->for($donor)->create();
     $interest = Interest::factory()->for($item)->create();
@@ -152,7 +152,7 @@ test('the donor contact stays hidden from the requester until the request is acc
         ->get(route('items.show', $item))
         ->assertInertia(fn (Assert $page) => $page
             ->where('interest.status.value', 'pendente')
-            ->where('interest.contact', null));
+            ->where('interest.conversation', false));
 
     $interest->update(['status' => InterestStatus::Accepted]);
 
@@ -160,18 +160,21 @@ test('the donor contact stays hidden from the requester until the request is acc
         ->get(route('items.show', $item))
         ->assertInertia(fn (Assert $page) => $page
             ->where('interest.status.value', 'aceite')
-            ->where('interest.contact', ['name' => 'Maria Santos', 'email' => 'maria@example.com', 'phone' => '912345678']));
+            ->where('interest.conversation', true))
+        ->assertDontSee('Santos')
+        ->assertDontSee('maria@example.com')
+        ->assertDontSee('912345678');
 });
 
-test('a declined requester never gets the donor contact', function () {
+test('a declined requester cannot talk to the donor', function () {
     $interest = Interest::factory()->declined()->create();
 
     $this->actingAs($interest->user)
         ->get(route('items.show', $interest->item))
-        ->assertInertia(fn (Assert $page) => $page->where('interest.contact', null));
+        ->assertInertia(fn (Assert $page) => $page->where('interest.conversation', false));
 });
 
-test('the requests page separates received and sent requests and gates the contacts', function () {
+test('the requests page separates received and sent requests and gates the conversation', function () {
     $donor = User::factory()->create();
     $requester = User::factory()->create(['name' => 'Rui Costa', 'email' => 'rui@example.com', 'phone' => null]);
     $item = Item::factory()->for($donor)->create();
@@ -190,17 +193,20 @@ test('the requests page separates received and sent requests and gates the conta
             ->where('received', function ($received) use ($pending, $accepted) {
                 $byId = collect($received)->keyBy('id');
 
-                return $byId[$pending->id]['contact'] === null
+                return $byId[$pending->id]['conversation'] === null
                     && $byId[$pending->id]['requester'] === 'Rui'
-                    && $byId[$accepted->id]['contact']['email'] === $accepted->user->email;
-            }));
+                    && $byId[$accepted->id]['conversation'] === ['unread' => 0, 'last' => null];
+            })
+            ->missing('received.0.contact'))
+        ->assertDontSee('rui@example.com')
+        ->assertDontSee($accepted->user->email);
 
     $this->actingAs($requester)
         ->get(route('interests.index'))
         ->assertInertia(fn (Assert $page) => $page
             ->has('received', 0)
             ->has('sent', 1)
-            ->where('sent.0.contact', null)
+            ->where('sent.0.conversation', null)
             ->where('sent.0.item.title', $item->title));
 });
 

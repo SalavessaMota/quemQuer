@@ -69,11 +69,12 @@ const name = computed(() => page.props.name);
             <li>Depois da entrega, o doador marca o item como doado.</li>
         </ul>
 
-        <h2>5. Os contactos são para combinar a entrega</h2>
+        <h2>5. A conversa é para combinar a entrega</h2>
         <p>
-            O email e o telefone só são partilhados entre as duas pessoas depois
-            de o doador aceitar um pedido. Usa-os apenas para combinar a
-            entrega.
+            Depois de o doador aceitar um pedido, as duas pessoas falam numa
+            conversa aqui no site. O email nunca é mostrado, e o telefone só se
+            o próprio o partilhar. Usa a conversa apenas para combinar a
+            entrega, e denuncia-a se te pedirem dinheiro ou códigos.
         </p>
 
         <h2>6. O que não pode ser doado aqui</h2>

@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Enums\Category;
 use App\Enums\Condition;
 use App\Enums\District;
-use App\Enums\InterestStatus;
 use App\Enums\ReportReason;
 use App\Enums\ReviewStatus;
 use App\Exceptions\UnreadablePhotoException;
@@ -109,10 +108,8 @@ class ItemController extends Controller
             'interest' => $interest ? [
                 'id' => $interest->id,
                 'status' => $interest->status->toOption(),
-                // The donor's contact is only revealed once the request is accepted.
-                'contact' => $interest->status === InterestStatus::Accepted && ! $user->hasBlockWith($item->user)
-                    ? $item->user->contact()
-                    : null,
+                // The two sides talk on the site once the request is accepted.
+                'conversation' => $interest->conversationVisibleTo($user),
             ] : null,
         ])->withViewData('meta', $this->socialMeta($item));
     }

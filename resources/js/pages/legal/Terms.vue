@@ -67,8 +67,8 @@ const missing = '[por indicar]';
             <li>Publicar bens proibidos pelas regras ou pela lei.</li>
             <li>Pedir ou aceitar dinheiro por uma doação.</li>
             <li>
-                Usar os contactos de outra pessoa para outro fim que não
-                combinar a entrega.
+                Usar a conversa ou o telefone de outra pessoa para outro fim que
+                não combinar a entrega.
             </li>
             <li>Publicar fotos ou textos que não são teus.</li>
             <li>Insultar, assediar ou enganar outras pessoas.</li>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\ReportStatus;
 use App\Enums\ReviewStatus;
 use App\Http\Requests\Reports\StoreReportRequest;
+use App\Models\Interest;
 use App\Models\Item;
 use App\Models\Report;
 use App\Models\User;
@@ -17,7 +18,7 @@ class ReportController extends Controller
 {
     public function store(StoreReportRequest $request): RedirectResponse
     {
-        /** @var Item|User $target */
+        /** @var Item|User|Interest $target */
         $target = $request->target();
 
         // One report per person and target. Reporting again while it is open changes nothing;

@@ -74,6 +74,9 @@ return [
 
     'timezone' => 'UTC',
 
+    // Dates are stored in UTC; this is the time shown to people in conversations.
+    'display_timezone' => env('APP_DISPLAY_TIMEZONE', 'Europe/Lisbon'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

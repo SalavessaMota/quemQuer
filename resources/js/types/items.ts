@@ -29,10 +29,21 @@ export type Item = {
     pending_interests?: number;
 };
 
-export type Contact = {
-    name: string;
-    email: string;
+export type ConversationSummary = {
+    unread: number;
+    last: string | null;
+};
+
+export type ConversationMessage = {
+    id: number;
+    mine: boolean;
+    author: string;
+    kind: 'text' | 'phone';
+    body: string | null;
     phone: string | null;
+    warning: boolean;
+    time: string;
+    read: boolean;
 };
 
 export type ItemFilters = {
@@ -55,7 +66,7 @@ export type InterestSummary = {
         photo: string | null;
         status: Option;
     };
-    contact: Contact | null;
+    conversation: ConversationSummary | null;
     party_id: number;
     my_rating: Option | null;
     blocked: boolean;
@@ -118,4 +129,5 @@ export type OpenReport = {
     reporter: AccountSummary;
     item: ModerationItem | null;
     user: AccountSummary | null;
+    conversation: { title: string; user: AccountSummary } | null;
 };

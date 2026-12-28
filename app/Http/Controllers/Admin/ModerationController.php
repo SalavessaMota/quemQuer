@@ -2,16 +2,21 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\MessageKind;
 use App\Enums\ReportStatus;
 use App\Enums\ReviewStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\ConversationController;
 use App\Http\Requests\Admin\RemoveItemRequest;
+use App\Models\Interest;
 use App\Models\Item;
+use App\Models\Message;
 use App\Models\ModerationAction;
 use App\Models\Report;
 use App\Models\User;
 use App\Notifications\DonationRemovedMail;
 use App\Notifications\PlatformMail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -40,7 +45,10 @@ class ModerationController extends Controller
 
         $reports = Report::query()
             ->where('status', ReportStatus::Open)
-            ->with(['user', 'reportable' => fn ($morph) => $morph->morphWith([Item::class => ['photos', 'user']])])
+            ->with(['user', 'reportable' => fn ($morph) => $morph->morphWith([
+                Item::class => ['photos', 'user'],
+                Interest::class => ['item.user', 'user'],
+            ])])
             ->oldest()
             ->get()
             ->map(fn (Report $report): array => [
@@ -51,6 +59,11 @@ class ModerationController extends Controller
                 'reporter' => $this->userSummary($report->user),
                 'item' => $report->reportable instanceof Item ? $this->itemSummary($report->reportable) : null,
                 'user' => $report->reportable instanceof User ? $this->userSummary($report->reportable) : null,
+                'conversation' => $report->reportable instanceof Interest ? [
+                    'title' => $report->reportable->item->title,
+                    // The person reported is the other side of the conversation.
+                    'user' => $this->userSummary($report->reportable->otherParty($report->user)),
+                ] : null,
             ]);
 
         return Inertia::render('admin/Index', [
@@ -144,6 +157,40 @@ class ModerationController extends Controller
         return $this->done('Denúncia fechada.');
     }
 
+    /**
+     * Read a conversation that one of its two sides reported. Every reading is logged.
+     */
+    public function conversation(Request $request, Report $report): Response
+    {
+        $interest = $report->reportable;
+
+        // Only while the report is open: a closed one gives no standing way in.
+        abort_unless($interest instanceof Interest && $report->status === ReportStatus::Open, 404);
+
+        ModerationAction::record($request->user(), 'conversation.viewed', $report);
+
+        return Inertia::render('admin/Conversation', [
+            'report' => [
+                'id' => $report->id,
+                'reason' => $report->reason->label(),
+                'details' => $report->details,
+                'reporter' => $this->userSummary($report->user),
+            ],
+            'title' => $interest->item->title,
+            'donor' => $this->userSummary($interest->item->user),
+            'requester' => $this->userSummary($interest->user),
+            'messages' => $interest->messages()->with('user')->oldest('id')->get()
+                ->map(fn (Message $message): array => [
+                    'id' => $message->id,
+                    'author' => $message->user->name,
+                    'donor' => $message->user_id === $interest->item->user_id,
+                    'body' => $message->kind === MessageKind::Phone ? 'Partilhou o telefone.' : $message->body,
+                    'flagged' => $message->flagged,
+                    'time' => ConversationController::localTime($message)->isoFormat('D MMM YYYY, HH:mm'),
+                ])->all(),
+        ]);
+    }
+
     public function suspend(Request $request, User $user): RedirectResponse
     {
         // Moderators cannot suspend themselves or each other.
@@ -156,6 +203,16 @@ class ModerationController extends Controller
         $user->items()->with('photos')->get()->each->hidePhotos();
 
         $this->closeReports($request->user(), $user, ReportStatus::Resolved);
+
+        // Reports on conversations this account took part in are answered by the suspension too.
+        Report::query()
+            ->where('reportable_type', (new Interest)->getMorphClass())
+            ->where('status', ReportStatus::Open)
+            ->where('user_id', '!=', $user->id)
+            ->whereIn('reportable_id', Interest::query()->select('id')
+                ->where(fn (Builder $query) => $query->where('user_id', $user->id)->orWhereRelation('item', 'user_id', $user->id)))
+            ->update(['status' => ReportStatus::Resolved, 'resolved_at' => now(), 'resolved_by' => $request->user()->id]);
+
         ModerationAction::record($request->user(), 'user.suspended', $user, $reason);
 
         return $this->done('Conta suspensa. As doações dessa conta deixaram de estar visíveis.');

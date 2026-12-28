@@ -42,7 +42,7 @@ const steps = [
     },
     {
         title: 'Recebe pedidos de interesse',
-        text: 'Quem precisa envia-te um pedido. O teu contacto só é partilhado com quem tu aceitares.',
+        text: 'Quem precisa envia-te um pedido. Só falas com quem tu aceitares.',
     },
     {
         title: 'Combina a entrega',

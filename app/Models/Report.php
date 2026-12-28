@@ -61,7 +61,7 @@ class Report extends Model
     }
 
     /**
-     * The donation or the account that was reported.
+     * The donation, the account or the conversation (through its request) that was reported.
      *
      * @return MorphTo<Model, $this>
      */

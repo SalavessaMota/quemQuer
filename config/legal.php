@@ -18,7 +18,7 @@ return [
     | Date the privacy policy last changed. It moves independently of the
     | terms, which users accept by version.
     */
-    'privacy_updated' => '2026-12-27',
+    'privacy_updated' => '2026-12-28',
 
     'minimum_age' => 18,
 

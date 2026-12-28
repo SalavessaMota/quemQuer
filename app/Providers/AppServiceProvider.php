@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Http\Middleware\VerifyTurnstile;
+use App\Models\Interest;
 use App\Models\Item;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -101,6 +102,6 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::define('moderate', fn (User $user): bool => $user->is_admin);
 
-        Relation::morphMap(['item' => Item::class, 'user' => User::class]);
+        Relation::morphMap(['item' => Item::class, 'user' => User::class, 'interest' => Interest::class]);
     }
 }

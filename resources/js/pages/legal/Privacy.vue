@@ -53,8 +53,9 @@ const missing = '[por indicar]';
                 distrito, localidade e fotos.
             </li>
             <li>
-                <strong>Pedidos:</strong> as mensagens que envias e as respostas
-                aos pedidos.
+                <strong>Pedidos e conversas:</strong> a mensagem que envias com
+                um pedido, a resposta do doador e as mensagens que trocas na
+                conversa de um pedido aceite, com a data em que foram lidas.
             </li>
             <li>
                 <strong>Avaliações e bloqueios:</strong> a resposta que dás a
@@ -93,9 +94,10 @@ const missing = '[por indicar]';
             </li>
             <li>
                 Para te avisar por email quando alguém pede uma doação tua,
-                quando um pedido teu é aceite ou quando uma doação tua é
-                removida (execução do contrato). Podes desligar os dois
-                primeiros no teu perfil.
+                quando um pedido teu é aceite, quando tens mensagens por ler
+                numa conversa ou quando uma doação tua é removida (execução do
+                contrato). O texto das mensagens nunca vai no email. Só o aviso
+                de remoção não se pode desligar no teu perfil.
             </li>
             <li>Para cumprir obrigações legais, quando existam.</li>
         </ul>
@@ -123,9 +125,15 @@ const missing = '[por indicar]';
                 é denunciado não fica a saber quem fez a denúncia.
             </li>
             <li>
-                <strong>Só depois de um pedido ser aceite:</strong> o teu nome
-                completo, email e telefone, e apenas para a outra pessoa desse
-                pedido.
+                <strong>Só depois de um pedido ser aceite:</strong> a outra
+                pessoa desse pedido vê as mensagens que lhe escreves. O teu
+                email nunca é mostrado, e o telefone só se o partilhares na
+                conversa; se o tirares do perfil, deixa de aparecer lá.
+            </li>
+            <li>
+                <strong>Conversas denunciadas:</strong> se uma das duas pessoas
+                denunciar a conversa, a equipa de moderação pode lê-la, e cada
+                leitura fica registada. Sem denúncia, ninguém da equipa a lê.
             </li>
         </ul>
 
@@ -154,10 +162,10 @@ const missing = '[por indicar]';
                 enquanto a conta existir.
             </li>
             <li>
-                Se apagares a conta, as tuas doações, fotos, pedidos, avaliações
-                e bloqueios são apagados de imediato. Ficam as denúncias que
-                outras pessoas fizeram sobre ti e o registo das ações da
-                moderação, sem os teus contactos.
+                Se apagares a conta, as tuas doações, fotos, pedidos, mensagens,
+                avaliações e bloqueios são apagados de imediato. Ficam as
+                denúncias que outras pessoas fizeram sobre ti e o registo das
+                ações da moderação, sem os teus contactos.
             </li>
             <li>
                 A sessão expira ao fim de {{ sessionMinutes }} minutos sem

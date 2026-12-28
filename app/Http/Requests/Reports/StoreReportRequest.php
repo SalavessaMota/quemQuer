@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Reports;
 
+use App\Enums\InterestStatus;
 use App\Enums\ReportReason;
 use App\Models\Interest;
 use App\Models\Item;
@@ -21,7 +22,7 @@ class StoreReportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['required', Rule::in(['item', 'user'])],
+            'type' => ['required', Rule::in(['item', 'user', 'conversation'])],
             'id' => ['required', 'integer'],
             'reason' => ['required', Rule::enum(ReportReason::class)],
             'details' => ['nullable', 'string', 'max:500'],
@@ -44,12 +45,22 @@ class StoreReportRequest extends FormRequest
 
     /**
      * The donation or account being reported, when the user may report it:
-     * a public donation of someone else, or a person they share a request with.
+     * a public donation of someone else, a person they share a request with,
+     * or a conversation they take part in.
      */
-    public function target(): Item|User|null
+    public function target(): Item|User|Interest|null
     {
         $reporter = $this->user();
         $id = $this->integer('id');
+
+        if ($this->input('type') === 'conversation') {
+            $interest = Interest::query()->with(['item.user', 'user'])->find($id);
+
+            // A conversation hidden by a block or a removal can still be reported by its two sides.
+            return $interest !== null && $interest->status === InterestStatus::Accepted && $interest->involves($reporter)
+                ? $interest
+                : null;
+        }
 
         if ($this->input('type') === 'item') {
             $item = Item::query()->with('user')->find($id);

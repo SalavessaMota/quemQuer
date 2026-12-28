@@ -232,7 +232,7 @@ test('the moderator note keeps the newest reason when it gets long', function ()
 
 // ---- Contacts and hidden cases
 
-test('an accepted requester keeps the donor contact while the donation is only waiting for review', function () {
+test('an accepted requester keeps the conversation while the donation is only waiting for review', function () {
     $donor = User::factory()->create(['name' => 'Maria Santos', 'email' => 'maria@example.com']);
     $item = itemWithPublicPhoto($donor, ['title' => 'Cama de solteiro', 'review_status' => 'em-revisao']);
     $accepted = Interest::factory()->for($item)->accepted()->create();
@@ -244,27 +244,34 @@ test('an accepted requester keeps the donor contact while the donation is only w
             ->where('sent.0.item.title', 'Cama de solteiro')
             ->where('sent.0.item.id', null)
             ->where('sent.0.donor', 'Maria')
-            ->where('sent.0.contact.email', 'maria@example.com'));
+            ->where('sent.0.conversation', ['unread' => 0, 'last' => null]));
+
+    $this->actingAs($accepted->user)->get(route('conversations.show', $accepted))->assertOk();
 
     // Someone whose request was not accepted yet sees nothing of it.
     $this->actingAs($waiting->user)
         ->get(route('interests.index'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('sent.0.item.title', 'Doação indisponível')
-            ->where('sent.0.contact', null));
+            ->where('sent.0.conversation', null));
+
+    $this->actingAs($waiting->user)->get(route('conversations.show', $waiting))->assertNotFound();
 });
 
-test('after a removal neither side sees the other\'s contact', function () {
+test('after a removal neither side can open the conversation', function () {
     $item = Item::factory()->removed()->create();
     $interest = Interest::factory()->for($item)->accepted()->create();
 
     $this->actingAs($item->user)
         ->get(route('interests.index'))
-        ->assertInertia(fn (Assert $page) => $page->has('received', 1)->where('received.0.contact', null));
+        ->assertInertia(fn (Assert $page) => $page->has('received', 1)->where('received.0.conversation', null));
+
+    $this->actingAs($item->user)->get(route('conversations.show', $interest))->assertNotFound();
+    $this->actingAs($interest->user)->get(route('conversations.show', $interest))->assertNotFound();
 
     $this->actingAs($interest->user)
         ->get(route('interests.index'))
-        ->assertInertia(fn (Assert $page) => $page->where('sent.0.contact', null)->where('sent.0.item.title', 'Doação indisponível'));
+        ->assertInertia(fn (Assert $page) => $page->where('sent.0.conversation', null)->where('sent.0.item.title', 'Doação indisponível'));
 });
 
 test('the data export hides the same cases as the requests page', function () {
