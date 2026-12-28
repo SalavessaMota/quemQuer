@@ -281,7 +281,7 @@ const steps = [
 
     <section
         id="como-funciona"
-        class="scroll-mt-20 border-y border-ink/10 bg-white"
+        class="scroll-mt-20 border-y border-ink/10 bg-white outline-none"
     >
         <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
             <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">

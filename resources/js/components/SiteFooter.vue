@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import SectionLink from '@/components/SectionLink.vue';
 import { LOGO_URL, TAGLINE } from '@/lib/brand';
-import { about, home } from '@/routes';
+import { about } from '@/routes';
 import { index as itemsIndex } from '@/routes/items';
 import { privacy, rules, terms } from '@/routes/legal';
 
@@ -35,10 +36,8 @@ const year = new Date().getFullYear();
                 aria-label="Rodapé"
             >
                 <Link :href="itemsIndex()" class="hover:text-ink">Doações</Link>
-                <Link
-                    :href="`${home().url}#como-funciona`"
-                    class="hover:text-ink"
-                    >Como funciona</Link
+                <SectionLink section="como-funciona" class="hover:text-ink"
+                    >Como funciona</SectionLink
                 >
                 <Link :href="about()" class="hover:text-ink">Sobre</Link>
                 <Link :href="rules()" class="hover:text-ink">Regras</Link>

@@ -27,6 +27,7 @@ import {
     SheetTitle,
     SheetTrigger,
 } from '@/components/ui/sheet';
+import SectionLink from '@/components/SectionLink.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { LOGO_URL } from '@/lib/brand';
 import { about, home, login, logout } from '@/routes';
@@ -69,7 +70,6 @@ const pendingLabel = computed(() => {
 const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
 
 const menuOpen = ref(false);
-const howItWorks = `${home().url}#como-funciona`;
 
 const closeMenu = () => {
     menuOpen.value = false;
@@ -122,7 +122,9 @@ const handleLogout = () => {
                     "
                     >Doações</Link
                 >
-                <Link :href="howItWorks" class="nav-link">Como funciona</Link>
+                <SectionLink section="como-funciona" class="nav-link"
+                    >Como funciona</SectionLink
+                >
                 <Link
                     :href="about()"
                     class="nav-link"
@@ -275,11 +277,11 @@ const handleLogout = () => {
                             @click="closeMenu"
                             >Doações</Link
                         >
-                        <Link
-                            :href="howItWorks"
+                        <SectionLink
+                            section="como-funciona"
                             class="nav-link text-base"
                             @click="closeMenu"
-                            >Como funciona</Link
+                            >Como funciona</SectionLink
                         >
                         <Link
                             :href="about()"
